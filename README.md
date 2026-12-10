@@ -1,6 +1,6 @@
 # MoonCSSGate
 
-Check three layout features in shipped CSS against explicit desktop browser versions. Run the same gate on its own during initial adoption or compare a candidate build with a baseline to block newly introduced findings.
+Check selected layout features in shipped CSS against explicit desktop browser versions. Run the same gate on its own during initial adoption or compare a candidate build with a baseline to block newly introduced findings.
 
 ## Quick start
 
@@ -28,10 +28,15 @@ assert_true(report.passes())
 | Rule | Chrome | Firefox | Safari |
 |---|---:|---:|---:|
 | `grid-template-columns: subgrid` | 117 | 71 | 16 |
+| `grid-template-rows: subgrid` | 117 | 71 | 16 |
 | `container-type: inline-size` | 105 | 110 | 16 |
+| `container-type: size` | 105 | 110 | 16 |
+| `container-type: scroll-state` | 133 | Unavailable in dataset | Unavailable in dataset |
 | `aspect-ratio` (property availability) | 88 | 89 | 15 |
 
-Input is UTF-8 flat CSS with qualified rules and declaration blocks. Selectors are opaque. Comments, strings and balanced functions/brackets are recognized to avoid splitting on their internal separators. The scanner rejects at-rules (including imports and conditional rules), nesting, escapes outside strings, brace-valued declarations and malformed structure. It does not validate full CSS grammar or model cascade, fallback, runtime variables, mobile browsers or vendor-specific syntax. Declarations outside the three checks are counted, not certified. A pass covers only the listed checks.
+Run the same Node command with `examples/container.css chrome:132 firefox:145` to see independent findings for a combined container declaration. The size and scroll-state modes are checked in either order. A combined declaration counts once toward coverage and can emit multiple findings. Where the pinned MDN dataset records no browser support, `supported_since` is `"unavailable"`.
+
+Input is UTF-8 flat CSS with qualified rules and declaration blocks. Selectors are opaque. Comments, strings and balanced functions/brackets are recognized to avoid splitting on their internal separators. The scanner rejects at-rules (including imports and conditional rules), nesting, escapes outside strings, brace-valued declarations and malformed structure. Full CSS grammar, cascade, fallback, runtime variables, mobile browsers and vendor-specific syntax remain outside the analysis scope. Coverage counts give the number of checked declarations and the total scanned. A pass covers only the listed checks.
 
 The report's one-based locations use Unicode scalar columns after CSS newline normalization. Input is capped at 1,000,000 UTF-16 units per stylesheet, nesting within components at 64, and the target list at 16. The CLI reads files in full before applying the decoded size limit. Versions are exact numeric strings with up to four components. The pinned dataset uses only major-version thresholds. Existing occurrences are matched one-to-one by selector, case-normalized property and value after trimming and replacing comments with spaces. Formatting edits within a declaration can create a new witness. Reports are ordered by candidate declaration and then by the provided target list.
 

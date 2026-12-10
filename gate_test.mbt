@@ -2,6 +2,46 @@
 let safari15 : @mooncssgate.Target = { browser: "safari", version: "15.6", }
 
 ///|
+test "row subgrid and combined container modes retain independent evidence" {
+  let css = ".catalog { container-type: SCROLL-STATE /* note */ size ! important; }\n.card { grid-template-rows: subgrid [top]; }"
+  let targets : Array[@mooncssgate.Target] = [
+    { browser: "chrome", version: "132", },
+    { browser: "firefox", version: "109", },
+    { browser: "safari", version: "15.6", },
+  ]
+  let report = @mooncssgate.check(css, targets)
+  assert_eq(report.covered_declarations, 2)
+  assert_eq(report.findings.map(f => (f.feature, f.supported_since)), [
+    ("css.properties.container-type.scroll-state", "133"),
+    ("css.properties.container-type.size", "110"),
+    ("css.properties.container-type.scroll-state", "unavailable"),
+    ("css.properties.container-type.size", "16"),
+    ("css.properties.container-type.scroll-state", "unavailable"),
+    ("css.properties.grid-template-rows.subgrid", "16"),
+  ])
+  let retained = @mooncssgate.check(css, targets, baseline=css)
+  assert_true(retained.passes())
+  assert_eq(retained.findings.length(), 6)
+  assert_true(
+    @mooncssgate.check(css, [{ browser: "chrome", version: "133", }]).passes(),
+  )
+  assert_eq(
+    @mooncssgate.check(
+      ".a{container-type:size;container-type:inline-size scroll-state}",
+      [safari15],
+    ).findings.length(),
+    3,
+  )
+  assert_eq(
+    @mooncssgate.check(
+      ".a{container-type:var(--mode);grid-template-rows:subgridder}",
+      [safari15],
+    ).covered_declarations,
+    0,
+  )
+}
+
+///|
 fn attempt(
   css : String,
   targets : Array[@mooncssgate.Target],

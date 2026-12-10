@@ -36,6 +36,7 @@ pub fn Report::passes(self : Report) -> Bool {
 }
 
 ///|
+// A zero minimum represents BCD version_added: false.
 priv struct Feature {
   id : String
   chrome : Int32
@@ -55,31 +56,74 @@ fn starts_keyword(value : String, keyword : String) -> Bool {
 }
 
 ///|
-fn covered(decl : Declaration) -> Feature? {
+fn container_features(value : String) -> Array[Feature] {
+  let body = match value.split("!").collect() {
+    [body] => body
+    [body, suffix] if suffix.trim() == "important" => body
+    _ => return []
+  }
+  let words = body
+    .to_owned()
+    .replace_all(old="\t", new=" ")
+    .replace_all(old="\n", new=" ")
+    .split(" ")
+    .filter(word => !word.is_empty())
+    .collect()
+  let inline : Feature = {
+    id: "css.properties.container-type.inline-size",
+    chrome: 105,
+    firefox: 110,
+    safari: 16,
+  }
+  let size : Feature = {
+    id: "css.properties.container-type.size",
+    chrome: 105,
+    firefox: 110,
+    safari: 16,
+  }
+  let scroll : Feature = {
+    id: "css.properties.container-type.scroll-state",
+    chrome: 133,
+    firefox: 0,
+    safari: 0,
+  }
+  match words {
+    ["inline-size"] => [inline]
+    ["size"] => [size]
+    ["scroll-state"] => [scroll]
+    ["inline-size", "scroll-state"] | ["scroll-state", "inline-size"] =>
+      [inline, scroll]
+    ["size", "scroll-state"] | ["scroll-state", "size"] => [size, scroll]
+    _ => []
+  }
+}
+
+///|
+fn covered(decl : Declaration) -> Array[Feature] {
   let value = decl.value.to_lower()
   match decl.property {
     "aspect-ratio" =>
-      Some({
-        id: "css.properties.aspect-ratio",
-        chrome: 88,
-        firefox: 89,
-        safari: 15,
-      })
-    "container-type" if starts_keyword(value, "inline-size") =>
-      Some({
-        id: "css.properties.container-type.inline-size",
-        chrome: 105,
-        firefox: 110,
-        safari: 16,
-      })
-    "grid-template-columns" if starts_keyword(value, "subgrid") =>
-      Some({
-        id: "css.properties.grid-template-columns.subgrid",
-        chrome: 117,
-        firefox: 71,
-        safari: 16,
-      })
-    _ => None
+      [
+        {
+          id: "css.properties.aspect-ratio",
+          chrome: 88,
+          firefox: 89,
+          safari: 15,
+        },
+      ]
+    "container-type" => container_features(value)
+    "grid-template-columns" | "grid-template-rows" if starts_keyword(
+        value, "subgrid",
+      ) =>
+      [
+        {
+          id: "css.properties." + decl.property + ".subgrid",
+          chrome: 117,
+          firefox: 71,
+          safari: 16,
+        },
+      ]
+    _ => []
   }
 }
 
@@ -152,7 +196,8 @@ pub fn check(
   let findings = []
   let mut count = 0
   for decl in current {
-    guard covered(decl) is Some(feature) else { continue }
+    let features = covered(decl)
+    guard !features.is_empty() else { continue }
     count += 1
     let key = witness(decl)
     let remaining = previous.get(key).unwrap_or(0)
@@ -160,23 +205,29 @@ pub fn check(
       previous[key] = remaining - 1
     }
     for index, target in targets {
-      let minimum = match target.browser {
-        "chrome" => feature.chrome
-        "firefox" => feature.firefox
-        _ => feature.safari
-      }
-      if versions[index] < minimum {
-        findings.push({
-          feature: feature.id,
-          target,
-          supported_since: minimum.to_string(),
-          selector: decl.selector,
-          property: decl.property,
-          value: decl.value,
-          line: decl.line,
-          column: decl.column,
-          new_in_candidate: remaining == 0,
-        })
+      for feature in features {
+        let minimum = match target.browser {
+          "chrome" => feature.chrome
+          "firefox" => feature.firefox
+          _ => feature.safari
+        }
+        if minimum == 0 || versions[index] < minimum {
+          findings.push({
+            feature: feature.id,
+            target,
+            supported_since: if minimum == 0 {
+              "unavailable"
+            } else {
+              minimum.to_string()
+            },
+            selector: decl.selector,
+            property: decl.property,
+            value: decl.value,
+            line: decl.line,
+            column: decl.column,
+            new_in_candidate: remaining == 0,
+          })
+        }
       }
     }
   }

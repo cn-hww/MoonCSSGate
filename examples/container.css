@@ -1,0 +1,10 @@
+.catalog {
+  display: grid;
+  container-type: inline-size scroll-state;
+}
+
+.card {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+}
