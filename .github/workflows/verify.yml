@@ -11,6 +11,16 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
+      - name: Expose Git for Windows unzip
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $gitRoot = Split-Path -Parent (Split-Path -Parent (Get-Command git.exe).Source)
+          $gitTools = Join-Path $gitRoot 'usr/bin'
+          if (-not (Test-Path -LiteralPath (Join-Path $gitTools 'unzip.exe'))) {
+            throw "Expected unzip.exe under $gitTools"
+          }
+          Add-Content -LiteralPath $env:GITHUB_PATH -Value $gitTools -Encoding utf8
       - uses: hustcer/setup-moonbit@bdc8c076af1f4c5012a6ac3451a2009ec75bf921
         with:
           version: '0.10.22+124d61d05'
