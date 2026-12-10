@@ -1,0 +1,38 @@
+# MoonCSSGate
+
+Check three layout features in shipped CSS against explicit desktop browser versions. Run the same gate on its own during initial adoption or compare a candidate build with a baseline to block newly introduced findings.
+
+## Quick start
+
+Install MoonBit and Node.js. From the checkout, run:
+
+```sh
+moon update
+moon build --target js cmd/check
+node _build/js/debug/build/cmd/check/check.js examples/candidate.css --baseline examples/base.css safari:15.6 chrome:117
+```
+
+The command prints a JSON report and exits **1**. It points to the `grid-template-columns: subgrid` declaration on line 2 and reports Safari 16 as the minimum version. Substituting `safari:16` exits **0**. Exit **2** means the input could not be analyzed. The example is a responsive-grid component written for this project using real browser compatibility data.
+
+The verifier runs offline after toolchain and dependency setup. For a local library consumer, use `import { "cn-hww/mooncssgate" @gate }` in a package with this module available.
+
+```moonbit
+let report = @gate.check(css, [{ browser: "safari", version: "15.6" }])
+assert_true(report.passes())
+```
+
+`check(candidate, targets, baseline?)` returns a typed `Report` or raises `GateError`. `Report::passes()` applies the new-finding policy. The report can be encoded with `@json.to_json(report)` and decoded with `@json.from_json`.
+
+## Coverage and limits
+
+| Rule | Chrome | Firefox | Safari |
+|---|---:|---:|---:|
+| `grid-template-columns: subgrid` | 117 | 71 | 16 |
+| `container-type: inline-size` | 105 | 110 | 16 |
+| `aspect-ratio` (property availability) | 88 | 89 | 15 |
+
+Input is UTF-8 flat CSS with qualified rules and declaration blocks. Selectors are opaque. Comments, strings and balanced functions/brackets are recognized to avoid splitting on their internal separators. The scanner rejects at-rules (including imports and conditional rules), nesting, escapes outside strings, brace-valued declarations and malformed structure. It does not validate full CSS grammar or model cascade, fallback, runtime variables, mobile browsers or vendor-specific syntax. Declarations outside the three checks are counted, not certified. A pass covers only the listed checks.
+
+The report's one-based locations use Unicode scalar columns after CSS newline normalization. Input is capped at 1,000,000 UTF-16 units per stylesheet, nesting within components at 64, and the target list at 16. The CLI reads files in full before applying the decoded size limit. Versions are exact numeric strings with up to four components. The pinned dataset uses only major-version thresholds. Existing occurrences are matched one-to-one by selector, case-normalized property and value after trimming and replacing comments with spaces. Formatting edits within a declaration can create a new witness. Reports are ordered by candidate declaration and then by the provided target list.
+
+The CI matrix executes the core on Wasm, Wasm-GC, JavaScript and native. The Node command above is the documented CI entry point. See [design](docs/design.md) and [data provenance](docs/provenance.md).

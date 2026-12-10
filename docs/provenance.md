@@ -1,0 +1,11 @@
+# Provenance
+
+The declaration scanner, gate, command, tests and sample stylesheets were written for this repository under MIT. The sample demonstrates the standard subgrid layout pattern described by [MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Grid_layout/Subgrid). It does not copy MDN page code.
+
+The three threshold rows are manually selected from MDN browser-compat-data v7.3.0, licensed [CC0-1.0](https://github.com/mdn/browser-compat-data/blob/v7.3.0/LICENSE). The gate includes only the unprefixed desktop Chrome, Firefox and Safari version-added records:
+
+- [grid-template-columns.subgrid](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/grid-template-columns.json)
+- [container-type.inline-size](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/container-type.json)
+- [aspect-ratio](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/aspect-ratio.json)
+
+The CLI depends on [moonbitlang/x 0.5.5](https://mooncakes.io/docs/moonbitlang/x@0.5.5), Apache-2.0, for file input. The core uses the MoonBit standard library.

@@ -1,0 +1,52 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "cn-hww/mooncssgate"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn check(String, Array[Target], baseline? : String) -> Report raise GateError
+
+// Errors
+#derive(@debug.Debug)
+pub suberror GateError {
+  InvalidTarget(String)
+  InvalidCss(String, Int32, Int32, String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Finding {
+  feature : String
+  target : Target
+  supported_since : String
+  selector : String
+  property : String
+  value : String
+  line : Int32
+  column : Int32
+  new_in_candidate : Bool
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Report {
+  schema : String
+  dataset : String
+  targets : Array[Target]
+  declarations : Int32
+  covered_declarations : Int32
+  findings : Array[Finding]
+}
+pub fn Report::passes(Self) -> Bool
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Target {
+  browser : String
+  version : String
+}
+
+// Type aliases
+
+// Traits

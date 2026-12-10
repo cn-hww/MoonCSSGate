@@ -1,0 +1,9 @@
+import {
+  "cn-hww/mooncssgate" @gate,
+  "moonbitlang/x/fs",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+
+pkgtype(kind: "executable")

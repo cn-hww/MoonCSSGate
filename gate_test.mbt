@@ -1,0 +1,116 @@
+///|
+let safari15 : @mooncssgate.Target = { browser: "safari", version: "15.6", }
+
+///|
+fn attempt(
+  css : String,
+  targets : Array[@mooncssgate.Target],
+  baseline? : String,
+) -> @mooncssgate.GateError? {
+  try {
+    ignore(@mooncssgate.check(css, targets, baseline?))
+    None
+  } catch {
+    error => Some(error)
+  }
+}
+
+///|
+test "added subgrid breaks Safari 15 but not Chrome 117" {
+  let candidate = ".cards {\r\n  grid-template-columns: SUBGRID [start];\r\n}"
+  let report = @mooncssgate.check(
+    candidate,
+    [safari15, { browser: "chrome", version: "117", }],
+    baseline=".cards { grid-template-columns: 1fr; }",
+  )
+  assert_false(report.passes())
+  assert_eq(report.findings.length(), 1)
+  let issue = report.findings[0]
+  assert_eq(issue.feature, "css.properties.grid-template-columns.subgrid")
+  assert_eq(issue.supported_since, "16")
+  assert_eq((issue.line, issue.column), (2, 3))
+  assert_true(
+    @mooncssgate.check(candidate, [{ browser: "safari", version: "16.0", }]).passes(),
+  )
+}
+
+///|
+test "baseline matches occurrences one to one and exposes retained evidence" {
+  let old = ".a { aspect-ratio: 1; }"
+  let report = @mooncssgate.check(
+    old + "\n" + old,
+    [{ browser: "firefox", version: "88", }],
+    baseline=old,
+  )
+  assert_eq(report.findings.map(f => f.new_in_candidate), [false, true])
+  assert_false(report.passes())
+  let unchanged = @mooncssgate.check(old, report.targets, baseline=old)
+  assert_true(unchanged.passes())
+  assert_eq(unchanged.findings.length(), 1)
+  assert_true(
+    @mooncssgate.check("", report.targets, baseline=old).findings.is_empty(),
+  )
+}
+
+///|
+test "quotes, comments and function separators do not fabricate declarations" {
+  let css = ".a[data-data='}'] { content: 'aspect-ratio: 1; }'; /* container-type: inline-size; */ background: url(\"a;b\"); container-type: INLINE-SIZE /* trailing */ !important; }"
+  let report = @mooncssgate.check(css, [safari15])
+  assert_eq(report.declarations, 3)
+  assert_eq(report.covered_declarations, 1)
+  assert_eq(report.findings[0].property, "container-type")
+  let unrelated = @mooncssgate.check(
+    ".a { grid-template-columns: subgridder; }",
+    [safari15],
+  )
+  assert_eq(unrelated.covered_declarations, 0)
+}
+
+///|
+test "report round trip and deterministic output" {
+  let report = @mooncssgate.check(".x {aspect-ratio: 16/9}", [
+    { browser: "chrome", version: "87", },
+  ])
+  let serialized = @json.to_json(report).stringify()
+  let decoded : @mooncssgate.Report = @json.from_json(@json.parse(serialized))
+  assert_eq(decoded, report)
+  assert_eq(
+    @json.to_json(@mooncssgate.check(".x {aspect-ratio: 16/9}", report.targets)).stringify(),
+    serialized,
+  )
+}
+
+///|
+test "unsupported structure and malformed input refuse without poisoning later calls" {
+  for
+    css in [
+      "@import 'other.css';", "@media (width > 1px) { .a { aspect-ratio: 1; } }",
+      ".a { .b { aspect-ratio: 1; } }", ".a { aspect-ratio: 1", ".a { background: url(\"open\"); /*",
+      ".a { color: rgb(1, 2] }", ".a { col\\6fr: red; }", ".a { color: red aspect-ratio: 1 }",
+    ] {
+    let attempted = attempt(css, [safari15])
+    assert_true(
+      attempted is Some(@mooncssgate.InvalidCss("candidate", _, _, _)),
+    )
+  }
+  let attempted = attempt(".a {}", [safari15], baseline="@import 'older.css';")
+  assert_true(attempted is Some(@mooncssgate.InvalidCss("baseline", 1, 1, _)))
+  assert_true(@mooncssgate.check(".a { color: red }", [safari15]).passes())
+}
+
+///|
+test "bounded versions, nonempty matrix and stylesheet limits" {
+  for version in ["", "0", "15.", "15.6-beta", "123456", "15.1.2.3.4"] {
+    let actual = attempt("", [{ browser: "safari", version, }])
+    assert_true(actual is Some(@mooncssgate.InvalidTarget(_)))
+  }
+  assert_true(attempt("", []) is Some(@mooncssgate.InvalidTarget(_)))
+  assert_true(
+    attempt("", [safari15, safari15]) is Some(@mooncssgate.InvalidTarget(_)),
+  )
+  assert_true(@mooncssgate.check(" ".repeat(1_000_000), [safari15]).passes())
+  assert_true(
+    attempt(" ".repeat(1_000_001), [safari15])
+    is Some(@mooncssgate.InvalidCss(_, 1, 1, _)),
+  )
+}

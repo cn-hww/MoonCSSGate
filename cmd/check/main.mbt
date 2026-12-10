@@ -1,0 +1,84 @@
+///|
+#cfg(target="js")
+extern "js" fn finish(code : Int32) -> Unit = "(code) => { process.exitCode = code; }"
+
+///|
+#cfg(not(target="js"))
+fn finish(code : Int32) -> Unit {
+  @env.exit(code)
+}
+
+///|
+fn read(path : String) -> String raise {
+  @utf8.decode(@fs.read_file_to_bytes(path))
+}
+
+///|
+#cfg(target="js")
+fn arguments() -> Array[String] {
+  @env.args()[2:].to_owned()
+}
+
+///|
+#cfg(not(target="js"))
+fn arguments() -> Array[String] {
+  @env.args()[1:].to_owned()
+}
+
+///|
+fn main {
+  let args = arguments()
+  if args.length() == 1 && args[0] == "--help" {
+    println(
+      "Usage: check CANDIDATE.css [--baseline BASE.css] BROWSER:VERSION ...",
+    )
+    println("Exit status: 0 no new findings, 1 new findings, 2 input error.")
+    return
+  }
+  try {
+    guard args.length() >= 2 else {
+      fail(
+        "Usage: check CANDIDATE.css [--baseline BASE.css] BROWSER:VERSION ...",
+      )
+    }
+    let mut start = 1
+    let baseline = if args[1] == "--baseline" {
+      guard args.length() >= 4 else {
+        fail("--baseline needs a filename and at least one browser target")
+      }
+      start = 3
+      Some(read(args[2]))
+    } else {
+      None
+    }
+    let targets : Array[@gate.Target] = []
+    for i in start..<args.length() {
+      match args[i].split(":").collect() {
+        [browser, version] =>
+          targets.push({
+            browser: browser.to_owned(),
+            version: version.to_owned(),
+          })
+        _ => fail("Expected a target such as safari:15.6")
+      }
+    }
+    let report = @gate.check(read(args[0]), targets, baseline?)
+    println(@json.to_json(report).stringify(indent=2))
+    if !report.passes() {
+      finish(1)
+    }
+  } catch {
+    @gate.InvalidTarget(message) => {
+      println("Invalid browser target: " + message)
+      finish(2)
+    }
+    @gate.InvalidCss(side, line, column, message) => {
+      println("\{side}:\{line}:\{column}: \{message}")
+      finish(2)
+    }
+    error => {
+      println("\{Repr(error)}")
+      finish(2)
+    }
+  }
+}
