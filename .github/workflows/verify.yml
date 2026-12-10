@@ -11,16 +11,31 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
-      - name: Expose Git for Windows unzip
+      - name: Ensure unzip is available on Windows
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          if (Get-Command unzip.exe -ErrorAction SilentlyContinue) {
+            return
+          }
           $gitRoot = Split-Path -Parent (Split-Path -Parent (Get-Command git.exe).Source)
           $gitTools = Join-Path $gitRoot 'usr/bin'
-          if (-not (Test-Path -LiteralPath (Join-Path $gitTools 'unzip.exe'))) {
-            throw "Expected unzip.exe under $gitTools"
+          if (Test-Path -LiteralPath (Join-Path $gitTools 'unzip.exe')) {
+            Add-Content -LiteralPath $env:GITHUB_PATH -Value $gitTools -Encoding utf8
+            return
           }
-          Add-Content -LiteralPath $env:GITHUB_PATH -Value $gitTools -Encoding utf8
+          choco install unzip --version=6.0.0.20250209 --yes --no-progress
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+          $chocoBin = Join-Path $env:ChocolateyInstall 'bin'
+          if (-not (Test-Path -LiteralPath (Join-Path $chocoBin 'unzip.exe'))) {
+            $chocoBin = Join-Path $env:ChocolateyInstall 'lib/unzip/tools'
+            if (-not (Test-Path -LiteralPath (Join-Path $chocoBin 'unzip.exe'))) {
+              throw 'Chocolatey did not expose unzip.exe'
+            }
+          }
+          Add-Content -LiteralPath $env:GITHUB_PATH -Value $chocoBin -Encoding utf8
       - uses: hustcer/setup-moonbit@bdc8c076af1f4c5012a6ac3451a2009ec75bf921
         with:
           version: '0.10.22+124d61d05'
