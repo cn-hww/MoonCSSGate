@@ -141,14 +141,8 @@ fn Scanner::component(
         if closers.pop() != Some(c) {
           self.reject("Unbalanced parentheses or brackets")
         }
-      '{' | '}' =>
-        self.reject(
-          "Nested rules and brace-valued declarations are outside v1; supply flat CSS",
-        )
-      '@' =>
-        self.reject(
-          "At-rules are outside v1; supply flat CSS with imports resolved",
-        )
+      '{' | '}' => self.reject("Unexpected brace inside a CSS component")
+      '@' => self.reject("Unexpected at-rule inside a CSS component")
       '\\' => self.reject("Escaped identifiers outside strings are outside v1")
       _ => ()
     }
@@ -166,6 +160,136 @@ fn Scanner::component(
 ///|
 fn property_char(c : Char) -> Bool {
   (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_'
+}
+
+///|
+fn Scanner::declaration_block(
+  self : Scanner,
+  selector : String,
+  result : Array[Declaration],
+) -> Unit raise GateError {
+  self.skip_space()
+  while self.at() != Some('}') {
+    if self.at() == Some(';') {
+      ignore(self.take())
+      self.skip_space()
+      continue
+    }
+    let line = self.line
+    let column = self.column
+    let property = self.component([':', ';', '{', '}']).to_lower()
+    guard !property.is_empty() &&
+      property.iter().all(property_char) &&
+      !(property[0] >= '0' && property[0] <= '9') &&
+      self.at() == Some(':') else {
+      raise InvalidCss(
+        self.label,
+        line,
+        column,
+        "Expected a property name followed by ':'",
+      )
+    }
+    ignore(self.take())
+    let value = self.component([';', '}', ':'])
+    if self.at() == Some(':') {
+      self.reject(
+        "Unexpected ':' in declaration value; check for a missing semicolon",
+      )
+    }
+    guard !value.is_empty() || property.has_prefix("--") else {
+      raise InvalidCss(self.label, line, column, "Expected a declaration value")
+    }
+    result.push({ selector, property, value, line, column, })
+    if self.at() == Some(';') {
+      ignore(self.take())
+    }
+    self.skip_space()
+  }
+  ignore(self.take())
+}
+
+///|
+fn Scanner::media_prelude(self : Scanner) -> String raise GateError {
+  let line = self.line
+  let column = self.column
+  ignore(self.take())
+  let prelude = self.component(['{', ';', '}'])
+  guard prelude.length() >= 5 &&
+    prelude[:5].to_owned().to_lower() == "media" &&
+    (
+      prelude.length() == 5 ||
+      prelude[5] == '(' ||
+      is_space(prelude[5].to_char().unwrap_or('\u0000'))
+    ) else {
+    raise InvalidCss(
+      self.label,
+      line,
+      column,
+      "Unsupported at-rule; only @media blocks are checked",
+    )
+  }
+  guard self.at() == Some('{') else {
+    raise InvalidCss(
+      self.label,
+      line,
+      column,
+      "Expected an opening brace after @media",
+    )
+  }
+  ignore(self.take())
+  prelude[5:].trim().to_owned()
+}
+
+///|
+fn Scanner::rules(
+  self : Scanner,
+  media : Array[String],
+  result : Array[Declaration],
+) -> Unit raise GateError {
+  self.skip_space()
+  while self.at() is Some(c) {
+    if c == '}' {
+      if media.is_empty() {
+        self.reject("Unexpected closing brace")
+      }
+      ignore(self.take())
+      return
+    }
+    if c == '@' {
+      if media.length() >= 32 {
+        self.reject("@media nesting limit exceeded (32)")
+      }
+      let condition = self.media_prelude()
+      media.push(
+        if condition.is_empty() {
+          "@media"
+        } else {
+          "@media " + condition
+        },
+      )
+      self.rules(media, result)
+      ignore(media.pop())
+    } else {
+      let selector = self.component(['{', ';', '}'])
+      if selector.is_empty() || self.at() != Some('{') {
+        self.reject("Expected a selector followed by an opening brace")
+      }
+      ignore(self.take())
+      // Keep the existing selector string for top-level rules. A scoped
+      // witness cannot collide with a top-level selector, which cannot start
+      // with an at-keyword in this grammar.
+      let scoped = if media.is_empty() {
+        selector
+      } else {
+        media.join(" { ") + " { " + selector + " }".repeat(media.length())
+      }
+      self.declaration_block(scoped, result)
+    }
+    self.skip_space()
+  }
+  if !media.is_empty() {
+    self.reject("Unclosed @media block")
+  }
 }
 
 ///|
@@ -193,54 +317,6 @@ fn declarations(
     column: 1,
   }
   let result : Array[Declaration] = []
-  scan.skip_space()
-  while scan.at() is Some(_) {
-    let selector = scan.component(['{', ';', '}'])
-    guard !selector.is_empty() && scan.at() == Some('{') else {
-      raise InvalidCss(
-        label,
-        scan.line,
-        scan.column,
-        "Expected a selector followed by an opening brace",
-      )
-    }
-    ignore(scan.take())
-    scan.skip_space()
-    while scan.at() != Some('}') {
-      if scan.at() == Some(';') {
-        ignore(scan.take())
-        scan.skip_space()
-        continue
-      }
-      let line = scan.line
-      let column = scan.column
-      let property = scan.component([':', ';', '{', '}']).to_lower()
-      guard !property.is_empty() &&
-        property.iter().all(property_char) &&
-        !(property[0] >= '0' && property[0] <= '9') &&
-        scan.at() == Some(':') else {
-        raise InvalidCss(
-          label, line, column, "Expected a property name followed by ':'",
-        )
-      }
-      ignore(scan.take())
-      let value = scan.component([';', '}', ':'])
-      if scan.at() == Some(':') {
-        scan.reject(
-          "Unexpected ':' in declaration value; check for a missing semicolon",
-        )
-      }
-      guard !value.is_empty() || property.has_prefix("--") else {
-        raise InvalidCss(label, line, column, "Expected a declaration value")
-      }
-      result.push({ selector, property, value, line, column, })
-      if scan.at() == Some(';') {
-        ignore(scan.take())
-      }
-      scan.skip_space()
-    }
-    ignore(scan.take())
-    scan.skip_space()
-  }
+  scan.rules([], result)
   result
 }

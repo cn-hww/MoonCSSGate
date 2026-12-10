@@ -157,7 +157,7 @@ fn witness(decl : Declaration) -> (String, String, String) {
 }
 
 ///|
-/// Check a flat stylesheet against exact desktop Chrome, Firefox and Safari
+/// Check a stylesheet against exact desktop Chrome, Firefox and Safari
 /// versions. When a baseline is supplied, consume exact declaration witnesses
 /// one by one to distinguish newly introduced matches from existing ones.
 pub fn check(

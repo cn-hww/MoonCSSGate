@@ -124,7 +124,7 @@ test "report round trip and deterministic output" {
 test "unsupported structure and malformed input refuse without poisoning later calls" {
   for
     css in [
-      "@import 'other.css';", "@media (width > 1px) { .a { aspect-ratio: 1; } }",
+      "@import 'other.css';", "@supports (display: grid) { .a { aspect-ratio: 1; } }",
       ".a { .b { aspect-ratio: 1; } }", ".a { aspect-ratio: 1", ".a { background: url(\"open\"); /*",
       ".a { color: rgb(1, 2] }", ".a { col\\6fr: red; }", ".a { color: red aspect-ratio: 1 }",
     ] {
@@ -136,6 +136,53 @@ test "unsupported structure and malformed input refuse without poisoning later c
   let attempted = attempt(".a {}", [safari15], baseline="@import 'older.css';")
   assert_true(attempted is Some(@mooncssgate.InvalidCss("baseline", 1, 1, _)))
   assert_true(@mooncssgate.check(".a { color: red }", [safari15]).passes())
+}
+
+///|
+test "nested media scopes are visible and matched independently of source lines" {
+  let css = "@MEDIA screen {\r\n@media(min-width: 48em) {\r\n  .card { grid-template-rows: subgrid }\r\n}}"
+  let report = @mooncssgate.check(css, [safari15], baseline="\n" + css)
+  assert_true(report.passes())
+  let finding = report.findings[0]
+  assert_eq(
+    finding.selector,
+    "@media screen { @media (min-width: 48em) { .card } }",
+  )
+  assert_eq((finding.line, finding.column), (3, 11))
+  assert_eq(report.covered_declarations, 1)
+  let decoded : @mooncssgate.Report = @json.from_json(
+    @json.parse(@json.to_json(report).stringify()),
+  )
+  assert_eq(decoded, report)
+  for
+    other in [
+      ".card { grid-template-rows: subgrid }", "@media print { @media (min-width: 48em) { .card { grid-template-rows: subgrid } } }",
+      "@media (min-width: 48em) { @media screen { .card { grid-template-rows: subgrid } } }",
+    ] {
+    assert_false(@mooncssgate.check(css, [safari15], baseline=other).passes())
+  }
+}
+
+///|
+test "media groups reject incomplete blocks, other at-rules and excess depth" {
+  let open_group = "@media all {"
+  for
+    css in [
+      "@media (width > 2px);",
+      "@mediator all { .card { aspect-ratio: 1 } }",
+      "@media all { @import 'other.css'; }",
+      "@media all { .card { aspect-ratio: 1 }",
+      "@media all { .card { @media screen { aspect-ratio: 1 } } }",
+      "@media all { .card {} }}",
+      open_group.repeat(33) + "}".repeat(33),
+    ] {
+    assert_true(
+      attempt(css, [safari15])
+      is Some(@mooncssgate.InvalidCss("candidate", _, _, _)),
+    )
+  }
+  let bounded = open_group.repeat(32) + ".card {}" + "}".repeat(32)
+  assert_true(@mooncssgate.check(bounded, [safari15]).passes())
 }
 
 ///|

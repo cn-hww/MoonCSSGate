@@ -10,3 +10,5 @@ The threshold rows are manually selected from MDN browser-compat-data v7.3.0, li
 - [aspect-ratio](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/aspect-ratio.json)
 
 The CLI depends on [moonbitlang/x 0.5.5](https://mooncakes.io/docs/moonbitlang/x@0.5.5), Apache-2.0, for file input. The core uses the MoonBit standard library.
+
+The responsive example and media-group tests were authored for this project. Group structure follows the [W3C CSS Conditional Rules specification](https://www.w3.org/TR/css-conditional-3/#at-media).

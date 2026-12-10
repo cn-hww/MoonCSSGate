@@ -56,3 +56,4 @@ jobs:
       - run: moon test --target native --deny-warn
       - run: moon build --target js cmd/check --deny-warn
       - run: node _build/js/debug/build/cmd/check/check.js examples/candidate.css --baseline examples/base.css safari:16 chrome:117
+      - run: node _build/js/debug/build/cmd/check/check.js examples/responsive.css --baseline examples/candidate.css safari:16 chrome:117
