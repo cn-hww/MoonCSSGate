@@ -37,8 +37,14 @@ assert_true(report.passes())
 | `text-wrap: pretty` | 117 | Unavailable in dataset | 26 |
 | `text-wrap-style: balance` | 130 | 124 | 17.5 |
 | `text-wrap-style: pretty` | 130 | Unavailable in dataset | 26 |
+| `white-space: break-spaces` | 76 | 69 | 13.1 |
+| `white-space: collapse / preserve / preserve-breaks / wrap` | 114 | 124 | 18 |
+| `white-space-collapse: break-spaces / collapse / preserve / preserve-breaks` | 114 | 124 | 17.4 |
+| `white-space: preserve-spaces` and `white-space-collapse: preserve-spaces` | Unavailable in dataset | 124 | Unavailable in dataset |
 
 Text wrapping checks cover the single-keyword forms listed above, including optional `!important`. Run the Node command with `examples/headline.css safari:17.4` to see a minimum version of 17.5. Safari 17.5 and 17.10 pass this example.
+
+Whitespace checks cover the listed single keywords, with slashes in the table separating alternatives. Run the Node command with `examples/whitespace.css safari:17.4` to see the shorthand finding on line 7. The longhand on line 3 passes for that target. The legacy `pre-line` fallback and multi-keyword shorthand forms are outside these checks.
 
 Run the same Node command with `examples/container.css chrome:132 firefox:145` to see independent findings for a combined container declaration. The size and scroll-state modes are checked in either order. A combined declaration counts once toward coverage and can emit multiple findings. Where the pinned MDN dataset records no browser support, `supported_since` is `"unavailable"`.
 

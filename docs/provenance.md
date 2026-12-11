@@ -10,6 +10,8 @@ The threshold rows are manually selected from MDN browser-compat-data v7.3.0, li
 - [aspect-ratio](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/aspect-ratio.json)
 - [text-wrap balance and pretty](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/text-wrap.json)
 - [text-wrap-style balance and pretty](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/text-wrap-style.json)
+- [white-space keyword records](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/white-space.json)
+- [white-space-collapse keyword records](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/white-space-collapse.json)
 
 The CLI depends on [moonbitlang/x 0.5.5](https://mooncakes.io/docs/moonbitlang/x@0.5.5), Apache-2.0, for file input. The core uses the MoonBit standard library.
 

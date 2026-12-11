@@ -59,3 +59,4 @@ jobs:
       - run: node _build/js/debug/build/cmd/check/check.js examples/responsive.css --baseline examples/candidate.css safari:16 chrome:117
       - run: node _build/js/debug/build/cmd/check/check.js examples/layers.css --baseline examples/headline.css safari:17.5 chrome:114
       - run: node _build/js/debug/build/cmd/check/check.js examples/feature-query.css safari:16 chrome:117
+      - run: node _build/js/debug/build/cmd/check/check.js examples/whitespace.css safari:18 chrome:114 firefox:124

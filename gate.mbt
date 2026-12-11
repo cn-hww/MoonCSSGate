@@ -118,6 +118,8 @@ fn covered(decl : Declaration) -> Array[Feature] {
         },
       ]
     "container-type" => container_features(value)
+    "white-space" | "white-space-collapse" =>
+      whitespace_features(decl.property, value)
     "text-wrap" | "text-wrap-style" => {
       let longhand = decl.property == "text-wrap-style"
       let feature = match keyword_words(value) {

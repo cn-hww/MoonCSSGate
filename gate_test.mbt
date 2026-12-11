@@ -2,6 +2,50 @@
 let safari15 : @mooncssgate.Target = { browser: "safari", version: "15.6", }
 
 ///|
+test "whitespace shorthand and longhand use separate browser thresholds" {
+  let css = ".transcript { white-space: pre-line; white-space-collapse: preserve-breaks; white-space: PRESERVE-BREAKS /* comment */ ! important; }"
+  let targets : Array[@mooncssgate.Target] = [
+    { browser: "safari", version: "17.4", },
+    { browser: "firefox", version: "123", },
+    { browser: "chrome", version: "114", },
+  ]
+  let report = @mooncssgate.check(css, targets)
+  assert_eq(report.declarations, 3)
+  assert_eq(report.covered_declarations, 2)
+  assert_eq(
+    report.findings.map(f => (f.feature, f.target.browser, f.supported_since)),
+    [
+      ("css.properties.white-space-collapse.preserve-breaks", "firefox", "124"),
+      ("css.properties.white-space.preserve-breaks", "safari", "18"),
+      ("css.properties.white-space.preserve-breaks", "firefox", "124"),
+    ],
+  )
+  assert_true(@mooncssgate.check(css, targets, baseline=css).passes())
+  let duplicated = css + css
+  assert_eq(
+    @mooncssgate.check(duplicated, targets, baseline=css).findings
+    .filter(f => f.new_in_candidate)
+    .length(),
+    3,
+  )
+}
+
+///|
+test "whitespace availability and untracked value shapes" {
+  let css = ".code { white-space: break-spaces; white-space-collapse: break-spaces; white-space-collapse: preserve-spaces; white-space: preserve wrap; white-space-collapse: wrap; white-space: var(--mode); }"
+  let report = @mooncssgate.check(css, [
+    { browser: "safari", version: "13.1", },
+    { browser: "firefox", version: "124", },
+  ])
+  assert_eq(report.declarations, 6)
+  assert_eq(report.covered_declarations, 3)
+  assert_eq(report.findings.map(f => (f.feature, f.supported_since)), [
+    ("css.properties.white-space-collapse.break-spaces", "17.4"),
+    ("css.properties.white-space-collapse.preserve-spaces", "unavailable"),
+  ])
+}
+
+///|
 test "feature queries retain their condition, nesting, and source location" {
   let css = "@layer components {\n@SUPPORTS (display: grid) and selector(.card:has(img)) {\n.card { grid-template-rows: subgrid }\n}}"
   let report = @mooncssgate.check(css, [safari15], baseline="\n" + css)

@@ -1,0 +1,8 @@
+.transcript__message {
+  white-space: pre-line;
+  white-space-collapse: preserve-breaks;
+}
+
+.transcript__preview {
+  white-space: preserve-breaks;
+}
