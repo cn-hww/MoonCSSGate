@@ -248,12 +248,12 @@ fn Scanner::group_header(self : Scanner) -> String? raise GateError {
     keyword.write_char(self.take())
   }
   let name = keyword.to_string().to_lower()
-  guard name == "media" || name == "layer" else {
+  guard name == "media" || name == "layer" || name == "supports" else {
     raise InvalidCss(
       self.label,
       line,
       column,
-      "Unsupported at-rule; use @media or named @layer",
+      "Unsupported at-rule; use @media, @supports, or named @layer",
     )
   }
   // Reject a non-ASCII identifier tail or a missing token boundary.
@@ -262,10 +262,18 @@ fn Scanner::group_header(self : Scanner) -> String? raise GateError {
     !self.comment_here() &&
     c != '{' &&
     c != ';' &&
-    !(name == "media" && c == '(') {
-    self.reject("Expected a separator after @media or @layer")
+    !(name != "layer" && c == '(') {
+    self.reject("Expected a separator after @" + name)
   }
   let prelude = self.component(['{', ';', '}'])
+  if name == "supports" && prelude.is_empty() {
+    raise InvalidCss(
+      self.label,
+      line,
+      column,
+      "Expected an @supports condition",
+    )
+  }
   if name == "layer" {
     if self.at() == Some(';') {
       guard prelude.split(",").all(part => layer_name(part.trim())) else {
@@ -343,7 +351,7 @@ fn Scanner::rules(
     self.skip_space()
   }
   if !groups.is_empty() {
-    self.reject("Unclosed @media or @layer block")
+    self.reject("Unclosed CSS group block")
   }
 }
 

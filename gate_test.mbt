@@ -2,6 +2,37 @@
 let safari15 : @mooncssgate.Target = { browser: "safari", version: "15.6", }
 
 ///|
+test "feature queries retain their condition, nesting, and source location" {
+  let css = "@layer components {\n@SUPPORTS (display: grid) and selector(.card:has(img)) {\n.card { grid-template-rows: subgrid }\n}}"
+  let report = @mooncssgate.check(css, [safari15], baseline="\n" + css)
+  assert_true(report.passes())
+  assert_eq(report.declarations, 1)
+  assert_eq(report.findings[0].line, 3)
+  assert_eq(
+    report.findings[0].selector,
+    "@layer components { @supports (display: grid) and selector(.card:has(img)) { .card } }",
+  )
+  let changed = css.replace_all(old="display: grid", new="display: flex")
+  assert_false(@mooncssgate.check(changed, [safari15], baseline=css).passes())
+}
+
+///|
+test "feature query structure errors identify the affected input" {
+  for
+    css in [
+      "@supports {}", "@supports /* empty */ {}", "@supports (display: grid);", "@supports (display: grid) { .card {}",
+      "@supports (display: grid { .card {} }",
+    ] {
+    assert_true(
+      attempt(css, [safari15])
+      is Some(@mooncssgate.InvalidCss("candidate", _, _, _)),
+    )
+  }
+  let css = "@supports (display: grid) { .card { aspect-ratio: 1 } }"
+  assert_eq(@mooncssgate.check(css, [safari15]).covered_declarations, 1)
+}
+
+///|
 test "named layer context remains visible within media scopes" {
   let css = "@layer reset, app.cards;\n@LAYER app.cards {\n@media (min-width: 48em) {\n.card { grid-template-rows: subgrid }\n}}"
   let report = @mooncssgate.check(css, [safari15], baseline="\n" + css)
@@ -199,9 +230,9 @@ test "report round trip and deterministic output" {
 test "unsupported structure and malformed input refuse without poisoning later calls" {
   for
     css in [
-      "@import 'other.css';", "@supports (display: grid) { .a { aspect-ratio: 1; } }",
-      ".a { .b { aspect-ratio: 1; } }", ".a { aspect-ratio: 1", ".a { background: url(\"open\"); /*",
-      ".a { color: rgb(1, 2] }", ".a { col\\6fr: red; }", ".a { color: red aspect-ratio: 1 }",
+      "@import 'other.css';", "@scope (.a) { .b { aspect-ratio: 1; } }", ".a { .b { aspect-ratio: 1; } }",
+      ".a { aspect-ratio: 1", ".a { background: url(\"open\"); /*", ".a { color: rgb(1, 2] }",
+      ".a { col\\6fr: red; }", ".a { color: red aspect-ratio: 1 }",
     ] {
     let attempted = attempt(css, [safari15])
     assert_true(

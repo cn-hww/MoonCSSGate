@@ -16,3 +16,5 @@ The CLI depends on [moonbitlang/x 0.5.5](https://mooncakes.io/docs/moonbitlang/x
 The responsive example and media-group tests were authored for this project. Group structure follows the [W3C CSS Conditional Rules specification](https://www.w3.org/TR/css-conditional-3/#at-media).
 
 The layer example and tests were authored for this project. Named block and ordering statement structure follows the [W3C CSS Cascade Layers specification](https://www.w3.org/TR/css-cascade-5/#layering).
+
+The feature query example and tests were authored for this project. The block structure follows [W3C CSS Conditional Rules](https://www.w3.org/TR/css-conditional-3/#at-supports).
