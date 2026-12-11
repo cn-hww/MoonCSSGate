@@ -48,11 +48,13 @@ Whitespace checks cover the listed single keywords, with slashes in the table se
 
 Run the same Node command with `examples/container.css chrome:132 firefox:145` to see independent findings for a combined container declaration. The size and scroll-state modes are checked in either order. A combined declaration counts once toward coverage and can emit multiple findings. Where the pinned MDN dataset records no browser support, `supported_since` is `"unavailable"`.
 
-Input is UTF-8 CSS with qualified rules and up to 32 nested `@media`, `@supports`, and named `@layer` groups. Layer names use unescaped ASCII identifiers and may contain dots. Ordering statements such as `@layer reset, components;` are validated as lists of names and contain no declarations to check.
+Input is UTF-8 CSS with qualified rules and up to 32 nested `@media`, `@supports`, `@container`, and named `@layer` groups. Layer names use unescaped ASCII identifiers and may contain dots. Ordering statements such as `@layer reset, components;` are validated as lists of names and contain no declarations to check.
 
 The gate scans every group independent of viewport or cascade. Findings inside groups include the full syntactic path in `selector`, for example `@layer components { @media (min-width: 48em) { .headline } }`. Matching uses that path, including case-sensitive layer names. A dotted name and the equivalent nested layer syntax are tracked as different paths. Try `examples/layers.css --baseline examples/headline.css safari:17.4` with the Node command to see a new finding for a declaration that moved into a group.
 
 Feature query conditions are captured as nonempty, balanced text. The gate scans declarations independently of whether the query would evaluate to true. Run the Node command with `examples/feature-query.css safari:15.6` to see the scoped finding, or with `safari:16` to pass.
+
+Container queries use the same structural checks. The full prelude, including any container name, is part of the reported path. Run the Node command with `examples/container-query.css safari:17.4` to find `text-wrap: balance` inside the named query, or with `safari:17.5` to pass.
 
 The scanner recognizes comments, strings and balanced functions/brackets. It rejects anonymous layers, other at-rules such as `@import`, selector nesting inside declaration blocks, escapes outside strings, brace-valued declarations and malformed structure. Full CSS grammar, browser support for the group rule itself, condition evaluation, cascade, fallback, runtime variables, mobile browsers and vendor-specific syntax are outside the analysis scope. Coverage counts give the number of checked declarations and the total scanned. A pass covers only the listed checks.
 

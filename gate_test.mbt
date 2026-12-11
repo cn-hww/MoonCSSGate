@@ -2,6 +2,42 @@
 let safari15 : @mooncssgate.Target = { browser: "safari", version: "15.6", }
 
 ///|
+test "container query paths distinguish otherwise identical declarations" {
+  let css = "@layer cards {\n@CONTAINER Catalog (inline-size >= 36rem) {\n@container style(--wide: true) {\n  .title { text-wrap: balance }\n}}}"
+  let report = @mooncssgate.check(css, [safari15], baseline="\n" + css)
+  assert_true(report.passes())
+  assert_eq(report.declarations, 1)
+  assert_eq((report.findings[0].line, report.findings[0].column), (4, 12))
+  assert_eq(
+    report.findings[0].selector,
+    "@layer cards { @container Catalog (inline-size >= 36rem) { @container style(--wide: true) { .title } } }",
+  )
+  let renamed = css.replace_all(old="Catalog", new="catalog")
+  assert_false(@mooncssgate.check(renamed, [safari15], baseline=css).passes())
+}
+
+///|
+test "container query structure follows the shared group depth limit" {
+  for
+    css in [
+      "@container /* empty */ {}", "@container (width > 2em);", "@container (width > 2em { .card {} }",
+      "@container Card { .card {}",
+    ] {
+    assert_true(
+      attempt(".card {}", [safari15], baseline=css)
+      is Some(@mooncssgate.InvalidCss("baseline", _, _, _)),
+    )
+  }
+  let start = "@media screen { @container (width > 2em) {".repeat(16)
+  let end = "}".repeat(32)
+  assert_true(@mooncssgate.check(start + end, [safari15]).passes())
+  assert_true(
+    attempt(start + "@container Card {}" + end, [safari15])
+    is Some(@mooncssgate.InvalidCss("candidate", _, _, _)),
+  )
+}
+
+///|
 test "whitespace shorthand and longhand use separate browser thresholds" {
   let css = ".transcript { white-space: pre-line; white-space-collapse: preserve-breaks; white-space: PRESERVE-BREAKS /* comment */ ! important; }"
   let targets : Array[@mooncssgate.Target] = [

@@ -20,3 +20,5 @@ The responsive example and media-group tests were authored for this project. Gro
 The layer example and tests were authored for this project. Named block and ordering statement structure follows the [W3C CSS Cascade Layers specification](https://www.w3.org/TR/css-cascade-5/#layering).
 
 The feature query example and tests were authored for this project. The block structure follows [W3C CSS Conditional Rules](https://www.w3.org/TR/css-conditional-3/#at-supports).
+
+The container query example and tests follow the block structure in the [CSS Conditional Rules Level 5 editor’s draft](https://drafts.csswg.org/css-conditional-5/#container-rule).

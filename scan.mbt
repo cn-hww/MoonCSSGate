@@ -248,12 +248,15 @@ fn Scanner::group_header(self : Scanner) -> String? raise GateError {
     keyword.write_char(self.take())
   }
   let name = keyword.to_string().to_lower()
-  guard name == "media" || name == "layer" || name == "supports" else {
+  guard name == "media" ||
+    name == "layer" ||
+    name == "supports" ||
+    name == "container" else {
     raise InvalidCss(
       self.label,
       line,
       column,
-      "Unsupported at-rule; use @media, @supports, or named @layer",
+      "Unsupported at-rule; use @media, @supports, @container, or named @layer",
     )
   }
   // Reject a non-ASCII identifier tail or a missing token boundary.
@@ -266,12 +269,12 @@ fn Scanner::group_header(self : Scanner) -> String? raise GateError {
     self.reject("Expected a separator after @" + name)
   }
   let prelude = self.component(['{', ';', '}'])
-  if name == "supports" && prelude.is_empty() {
+  if (name == "supports" || name == "container") && prelude.is_empty() {
     raise InvalidCss(
       self.label,
       line,
       column,
-      "Expected an @supports condition",
+      "Expected a condition after @" + name,
     )
   }
   if name == "layer" {

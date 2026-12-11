@@ -1,0 +1,10 @@
+.catalog {
+  container-type: inline-size;
+  container-name: catalog;
+}
+
+@container catalog (inline-size >= 36rem) {
+  .catalog__heading {
+    text-wrap: balance;
+  }
+}
