@@ -1,0 +1,4 @@
+.headline {
+  max-inline-size: 32ch;
+  text-wrap: balance;
+}

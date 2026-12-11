@@ -1,6 +1,6 @@
 # MoonCSSGate
 
-Check selected layout features in shipped CSS against explicit desktop browser versions. Run the same gate on its own during initial adoption or compare a candidate build with a baseline to block newly introduced findings.
+Check selected layout and text wrapping features in shipped CSS against explicit desktop browser versions. Run the same gate on its own during initial adoption or compare a candidate build with a baseline to block newly introduced findings.
 
 ## Quick start
 
@@ -33,6 +33,12 @@ assert_true(report.passes())
 | `container-type: size` | 105 | 110 | 16 |
 | `container-type: scroll-state` | 133 | Unavailable in dataset | Unavailable in dataset |
 | `aspect-ratio` (property availability) | 88 | 89 | 15 |
+| `text-wrap: balance` | 114 | 121 | 17.5 |
+| `text-wrap: pretty` | 117 | Unavailable in dataset | 26 |
+| `text-wrap-style: balance` | 130 | 124 | 17.5 |
+| `text-wrap-style: pretty` | 130 | Unavailable in dataset | 26 |
+
+Text wrapping checks cover the single-keyword forms listed above, including optional `!important`. Run the Node command with `examples/headline.css safari:17.4` to see a minimum version of 17.5. Safari 17.5 and 17.10 pass this example.
 
 Run the same Node command with `examples/container.css chrome:132 firefox:145` to see independent findings for a combined container declaration. The size and scroll-state modes are checked in either order. A combined declaration counts once toward coverage and can emit multiple findings. Where the pinned MDN dataset records no browser support, `supported_since` is `"unavailable"`.
 
@@ -40,6 +46,6 @@ Input is UTF-8 CSS with qualified rules and up to 32 nested `@media` groups. Sel
 
 The scanner recognizes comments, strings and balanced functions/brackets. It rejects other at-rules such as `@import` or `@supports`, selector nesting inside declaration blocks, escapes outside strings, brace-valued declarations and malformed structure. Full CSS grammar, media condition evaluation, cascade, fallback, runtime variables, mobile browsers and vendor-specific syntax are outside the analysis scope. Coverage counts give the number of checked declarations and the total scanned. A pass covers only the listed checks.
 
-The report's one-based locations use Unicode scalar columns after CSS newline normalization. Input is capped at 1,000,000 UTF-16 units per stylesheet, nesting within components at 64, and the target list at 16. The CLI reads files in full before applying the decoded size limit. Versions are exact numeric strings with up to four components. The pinned dataset uses only major-version thresholds. Existing occurrences are matched one-to-one by scoped selector, case-normalized property and value after trimming and replacing comments with spaces. Changing a condition or formatting within a selector or value can create a new witness. Reports are ordered by candidate declaration and then by the provided target list.
+The report's one-based locations use Unicode scalar columns after CSS newline normalization. Input is capped at 1,000,000 UTF-16 units per stylesheet, nesting within components at 64, and the target list at 16. The CLI reads files in full before applying the decoded size limit. Versions have up to four integer components and missing trailing components compare as zero. The report keeps the version spelling from the target and the threshold from the dataset. Existing occurrences are matched one-to-one by scoped selector, case-normalized property and value after trimming and replacing comments with spaces. Changing a condition or formatting within a selector or value can create a new witness. Reports are ordered by candidate declaration and then by the provided target list.
 
 The CI matrix executes the core on Wasm, Wasm-GC, JavaScript and native. The Node command above is the documented CI entry point. See [design](docs/design.md) and [data provenance](docs/provenance.md).

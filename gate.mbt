@@ -36,12 +36,12 @@ pub fn Report::passes(self : Report) -> Bool {
 }
 
 ///|
-// A zero minimum represents BCD version_added: false.
+// None represents BCD version_added: false.
 priv struct Feature {
   id : String
-  chrome : Int32
-  firefox : Int32
-  safari : Int32
+  chrome : String?
+  firefox : String?
+  safari : String?
 }
 
 ///|
@@ -56,36 +56,42 @@ fn starts_keyword(value : String, keyword : String) -> Bool {
 }
 
 ///|
-fn container_features(value : String) -> Array[Feature] {
+fn keyword_words(value : String) -> Array[StringView] {
   let body = match value.split("!").collect() {
     [body] => body
     [body, suffix] if suffix.trim() == "important" => body
     _ => return []
   }
-  let words = body
-    .to_owned()
-    .replace_all(old="\t", new=" ")
-    .replace_all(old="\n", new=" ")
-    .split(" ")
-    .filter(word => !word.is_empty())
-    .collect()
+  body
+  .trim()
+  .to_owned()
+  .replace_all(old="\t", new=" ")
+  .replace_all(old="\n", new=" ")
+  .split(" ")
+  .filter(word => !word.is_empty())
+  .collect()
+}
+
+///|
+fn container_features(value : String) -> Array[Feature] {
+  let words = keyword_words(value)
   let inline : Feature = {
     id: "css.properties.container-type.inline-size",
-    chrome: 105,
-    firefox: 110,
-    safari: 16,
+    chrome: Some("105"),
+    firefox: Some("110"),
+    safari: Some("16"),
   }
   let size : Feature = {
     id: "css.properties.container-type.size",
-    chrome: 105,
-    firefox: 110,
-    safari: 16,
+    chrome: Some("105"),
+    firefox: Some("110"),
+    safari: Some("16"),
   }
   let scroll : Feature = {
     id: "css.properties.container-type.scroll-state",
-    chrome: 133,
-    firefox: 0,
-    safari: 0,
+    chrome: Some("133"),
+    firefox: None,
+    safari: None,
   }
   match words {
     ["inline-size"] => [inline]
@@ -106,21 +112,42 @@ fn covered(decl : Declaration) -> Array[Feature] {
       [
         {
           id: "css.properties.aspect-ratio",
-          chrome: 88,
-          firefox: 89,
-          safari: 15,
+          chrome: Some("88"),
+          firefox: Some("89"),
+          safari: Some("15"),
         },
       ]
     "container-type" => container_features(value)
+    "text-wrap" | "text-wrap-style" => {
+      let longhand = decl.property == "text-wrap-style"
+      let feature = match keyword_words(value) {
+        ["balance"] =>
+          {
+            id: "css.properties." + decl.property + ".balance",
+            chrome: Some(if longhand { "130" } else { "114" }),
+            firefox: Some(if longhand { "124" } else { "121" }),
+            safari: Some("17.5"),
+          }
+        ["pretty"] =>
+          {
+            id: "css.properties." + decl.property + ".pretty",
+            chrome: Some(if longhand { "130" } else { "117" }),
+            firefox: None,
+            safari: Some("26"),
+          }
+        _ => return []
+      }
+      [feature]
+    }
     "grid-template-columns" | "grid-template-rows" if starts_keyword(
         value, "subgrid",
       ) =>
       [
         {
           id: "css.properties." + decl.property + ".subgrid",
-          chrome: 117,
-          firefox: 71,
-          safari: 16,
+          chrome: Some("117"),
+          firefox: Some("71"),
+          safari: Some("16"),
         },
       ]
     _ => []
@@ -129,7 +156,7 @@ fn covered(decl : Declaration) -> Array[Feature] {
 
 ///|
 /// Parse a bounded dotted decimal version without floating-point conversion.
-fn major_version(raw : String) -> Int32 raise GateError {
+fn parse_version(raw : String) -> Array[Int32] raise GateError {
   let parts = raw.split(".").collect()
   guard parts.length() <= 4 &&
     parts
@@ -141,14 +168,35 @@ fn major_version(raw : String) -> Int32 raise GateError {
     }) else {
     raise InvalidTarget("Expected a numeric browser version such as 15.6")
   }
-  let mut value = 0
-  for digit in parts[0] {
-    value = value * 10 + digit.to_int() - '0'.to_int()
-  }
-  guard value > 0 else {
+  let version = parts.map(decimal_component)
+  guard version[0] > 0 else {
     raise InvalidTarget("Browser major version must be positive")
   }
+  version
+}
+
+///|
+fn decimal_component(part : StringView) -> Int32 {
+  let mut value = 0
+  for digit in part {
+    value = value * 10 + digit.to_int() - '0'.to_int()
+  }
   value
+}
+
+///|
+/// Thresholds in the bundled catalog are trusted digit-only constants.
+fn below_minimum(version : Array[Int32], minimum : String?) -> Bool {
+  guard minimum is Some(raw) else { return true }
+  let parts = raw.split(".").collect()
+  for index in 0..<parts.length() {
+    let actual = version.get(index).unwrap_or(0)
+    let required = decimal_component(parts[index])
+    if actual != required {
+      return actual < required
+    }
+  }
+  false
 }
 
 ///|
@@ -168,7 +216,7 @@ pub fn check(
   guard !targets.is_empty() && targets.length() <= 16 else {
     raise InvalidTarget("Supply between 1 and 16 distinct browser targets")
   }
-  let versions : Array[Int32] = []
+  let versions : Array[Array[Int32]] = []
   let seen : Map[(String, String), Bool] = Map([])
   for target in targets {
     guard target.browser == "chrome" ||
@@ -183,7 +231,7 @@ pub fn check(
       raise InvalidTarget("Duplicate browser target")
     }
     seen[key] = true
-    versions.push(major_version(target.version))
+    versions.push(parse_version(target.version))
   }
   let previous : Map[(String, String, String), Int32] = Map([])
   if baseline is Some(css) {
@@ -211,15 +259,11 @@ pub fn check(
           "firefox" => feature.firefox
           _ => feature.safari
         }
-        if minimum == 0 || versions[index] < minimum {
+        if below_minimum(versions[index], minimum) {
           findings.push({
             feature: feature.id,
             target,
-            supported_since: if minimum == 0 {
-              "unavailable"
-            } else {
-              minimum.to_string()
-            },
+            supported_since: minimum.unwrap_or("unavailable"),
             selector: decl.selector,
             property: decl.property,
             value: decl.value,

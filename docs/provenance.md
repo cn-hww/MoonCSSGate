@@ -8,6 +8,8 @@ The threshold rows are manually selected from MDN browser-compat-data v7.3.0, li
 - [grid-template-rows.subgrid](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/grid-template-rows.json)
 - [container-type inline-size, size and scroll-state](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/container-type.json)
 - [aspect-ratio](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/aspect-ratio.json)
+- [text-wrap balance and pretty](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/text-wrap.json)
+- [text-wrap-style balance and pretty](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/text-wrap-style.json)
 
 The CLI depends on [moonbitlang/x 0.5.5](https://mooncakes.io/docs/moonbitlang/x@0.5.5), Apache-2.0, for file input. The core uses the MoonBit standard library.
 

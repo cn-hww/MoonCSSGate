@@ -2,6 +2,38 @@
 let safari15 : @mooncssgate.Target = { browser: "safari", version: "15.6", }
 
 ///|
+test "text wrapping distinguishes minor versions, property spellings and missing support" {
+  let css = ".title { text-wrap: BALANCE /* heading */ ! important; } .copy { text-wrap-style: pretty; }"
+  let report = @mooncssgate.check(css, [
+    { browser: "safari", version: "17.4.9", },
+    { browser: "safari", version: "17.5.0", },
+    { browser: "safari", version: "17.10", },
+    { browser: "chrome", version: "117", },
+    { browser: "firefox", version: "124", },
+  ])
+  assert_eq(report.covered_declarations, 2)
+  assert_eq(report.findings.map(f => (f.target.version, f.supported_since)), [
+    ("17.4.9", "17.5"),
+    ("17.4.9", "26"),
+    ("17.5.0", "26"),
+    ("17.10", "26"),
+    ("117", "130"),
+    ("124", "unavailable"),
+  ])
+  let longhand = @mooncssgate.check(".title{text-wrap-style:balance}", [
+    { browser: "chrome", version: "114", },
+  ])
+  assert_eq(longhand.findings[0].supported_since, "130")
+  let pretty = @mooncssgate.check(".copy{text-wrap:pretty}", [
+    { browser: "chrome", version: "117", },
+  ])
+  assert_true(pretty.passes())
+  assert_eq(pretty.covered_declarations, 1)
+  let other = @mooncssgate.check(".title{text-wrap:var(--balance)}", [safari15])
+  assert_eq(other.covered_declarations, 0)
+}
+
+///|
 test "row subgrid and combined container modes retain independent evidence" {
   let css = ".catalog { container-type: SCROLL-STATE /* note */ size ! important; }\n.card { grid-template-rows: subgrid [top]; }"
   let targets : Array[@mooncssgate.Target] = [
