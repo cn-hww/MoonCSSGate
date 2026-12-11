@@ -2,6 +2,49 @@
 let safari15 : @mooncssgate.Target = { browser: "safari", version: "15.6", }
 
 ///|
+test "named layer context remains visible within media scopes" {
+  let css = "@layer reset, app.cards;\n@LAYER app.cards {\n@media (min-width: 48em) {\n.card { grid-template-rows: subgrid }\n}}"
+  let report = @mooncssgate.check(css, [safari15], baseline="\n" + css)
+  assert_true(report.passes())
+  assert_eq(report.declarations, 1)
+  assert_eq(
+    report.findings[0].selector,
+    "@layer app.cards { @media (min-width: 48em) { .card } }",
+  )
+  assert_eq(report.findings[0].line, 4)
+  let changed = css.replace_all(old="app.cards", new="app.Cards")
+  assert_false(@mooncssgate.check(changed, [safari15], baseline=css).passes())
+  let nested = @mooncssgate.check(
+    "@layer app { @layer components { .card { grid-template-rows: subgrid } } }",
+    [safari15],
+  )
+  assert_eq(
+    nested.findings[0].selector,
+    "@layer app { @layer components { .card } }",
+  )
+}
+
+///|
+test "layer statements and group boundaries are validated" {
+  for
+    css in [
+      "@layer { .card {} }", "@layer app, { .card {} }", "@layer app..cards;", "@layer -9bad;",
+      "@layer app.INHERIT { .card {} }", "@layer base, revert-layer;", "@layer app,;",
+      "@layer app { .card {}", "@layer app { @import 'x.css'; }", "@ layer app {}",
+    ] {
+    assert_true(
+      attempt(css, [safari15])
+      is Some(@mooncssgate.InvalidCss("candidate", _, _, _)),
+    )
+  }
+  assert_true(
+    @mooncssgate.check("@layer reset, app.cards; @layer app.cards {}", [
+      safari15,
+    ]).passes(),
+  )
+}
+
+///|
 test "text wrapping distinguishes minor versions, property spellings and missing support" {
   let css = ".title { text-wrap: BALANCE /* heading */ ! important; } .copy { text-wrap-style: pretty; }"
   let report = @mooncssgate.check(css, [

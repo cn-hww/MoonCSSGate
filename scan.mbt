@@ -209,66 +209,121 @@ fn Scanner::declaration_block(
 }
 
 ///|
-fn Scanner::media_prelude(self : Scanner) -> String raise GateError {
+fn ident_start(c : Char) -> Bool {
+  (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'
+}
+
+///|
+fn ident_char(c : Char) -> Bool {
+  ident_start(c) || c == '-' || (c >= '0' && c <= '9')
+}
+
+///|
+fn layer_name(name : StringView) -> Bool {
+  name
+  .split(".")
+  .all(part => {
+    match part.to_owned().to_lower() {
+      "initial" | "inherit" | "unset" | "revert" | "revert-layer" =>
+        return false
+      _ => ()
+    }
+    let start = if part.has_prefix("-") { 1 } else { 0 }
+    part.length() > start &&
+    (
+      ident_start(part[start].to_char().unwrap_or('\u0000')) ||
+      (start == 1 && part[start] == '-')
+    ) &&
+    part.iter().all(ident_char)
+  })
+}
+
+///|
+fn Scanner::group_header(self : Scanner) -> String? raise GateError {
   let line = self.line
   let column = self.column
   ignore(self.take())
-  let prelude = self.component(['{', ';', '}'])
-  guard prelude.length() >= 5 &&
-    prelude[:5].to_owned().to_lower() == "media" &&
-    (
-      prelude.length() == 5 ||
-      prelude[5] == '(' ||
-      is_space(prelude[5].to_char().unwrap_or('\u0000'))
-    ) else {
+  let keyword = StringBuilder()
+  while self.at() is Some(c) && ident_char(c) {
+    keyword.write_char(self.take())
+  }
+  let name = keyword.to_string().to_lower()
+  guard name == "media" || name == "layer" else {
     raise InvalidCss(
       self.label,
       line,
       column,
-      "Unsupported at-rule; only @media blocks are checked",
+      "Unsupported at-rule; use @media or named @layer",
     )
+  }
+  // Reject a non-ASCII identifier tail or a missing token boundary.
+  if self.at() is Some(c) &&
+    !is_space(c) &&
+    !self.comment_here() &&
+    c != '{' &&
+    c != ';' &&
+    !(name == "media" && c == '(') {
+    self.reject("Expected a separator after @media or @layer")
+  }
+  let prelude = self.component(['{', ';', '}'])
+  if name == "layer" {
+    if self.at() == Some(';') {
+      guard prelude.split(",").all(part => layer_name(part.trim())) else {
+        raise InvalidCss(
+          self.label,
+          line,
+          column,
+          "Expected a comma-separated list of named layers",
+        )
+      }
+      ignore(self.take())
+      return None
+    }
+    guard layer_name(prelude[:]) else {
+      raise InvalidCss(
+        self.label,
+        line,
+        column,
+        "Expected one named layer; anonymous layers are outside the scan scope",
+      )
+    }
   }
   guard self.at() == Some('{') else {
     raise InvalidCss(
       self.label,
       line,
       column,
-      "Expected an opening brace after @media",
+      "Expected an opening brace after @" + name,
     )
   }
   ignore(self.take())
-  prelude[5:].trim().to_owned()
+  Some(if prelude.is_empty() { "@" + name } else { "@" + name + " " + prelude })
 }
 
 ///|
 fn Scanner::rules(
   self : Scanner,
-  media : Array[String],
+  groups : Array[String],
   result : Array[Declaration],
 ) -> Unit raise GateError {
   self.skip_space()
   while self.at() is Some(c) {
     if c == '}' {
-      if media.is_empty() {
+      if groups.is_empty() {
         self.reject("Unexpected closing brace")
       }
       ignore(self.take())
       return
     }
     if c == '@' {
-      if media.length() >= 32 {
-        self.reject("@media nesting limit exceeded (32)")
+      if self.group_header() is Some(header) {
+        if groups.length() >= 32 {
+          self.reject("CSS group nesting limit exceeded (32)")
+        }
+        groups.push(header)
+        self.rules(groups, result)
+        ignore(groups.pop())
       }
-      let condition = self.media_prelude()
-      media.push(
-        if condition.is_empty() {
-          "@media"
-        } else {
-          "@media " + condition
-        },
-      )
-      self.rules(media, result)
-      ignore(media.pop())
     } else {
       let selector = self.component(['{', ';', '}'])
       if selector.is_empty() || self.at() != Some('{') {
@@ -278,17 +333,17 @@ fn Scanner::rules(
       // Keep the existing selector string for top-level rules. A scoped
       // witness cannot collide with a top-level selector, which cannot start
       // with an at-keyword in this grammar.
-      let scoped = if media.is_empty() {
+      let scoped = if groups.is_empty() {
         selector
       } else {
-        media.join(" { ") + " { " + selector + " }".repeat(media.length())
+        groups.join(" { ") + " { " + selector + " }".repeat(groups.length())
       }
       self.declaration_block(scoped, result)
     }
     self.skip_space()
   }
-  if !media.is_empty() {
-    self.reject("Unclosed @media block")
+  if !groups.is_empty() {
+    self.reject("Unclosed @media or @layer block")
   }
 }
 

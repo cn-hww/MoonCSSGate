@@ -1,0 +1,10 @@
+@layer reset, components;
+
+@layer components {
+  @media (min-width: 48em) {
+    .headline {
+      max-inline-size: 32ch;
+      text-wrap: balance;
+    }
+  }
+}
