@@ -23,6 +23,16 @@ assert_true(report.passes())
 
 `check(candidate, targets, baseline?)` returns a typed `Report` or raises `GateError`. `Report::passes()` applies the new-finding policy. The report can be encoded with `@json.to_json(report)` and decoded with `@json.from_json`.
 
+## Share browser targets with CI
+
+Commit a browser target file alongside your build configuration. Run the gate on your built CSS and point the baseline at the CSS from the last release. The example uses two stylesheets checked into this repository.
+
+```sh
+node _build/js/debug/build/cmd/check/check.js examples/container-query.css --baseline examples/headline.css --targets examples/browser-targets.txt
+```
+
+Use a UTF-8 file with one `browser:version` entry per line. LF and CRLF are accepted. Surrounding whitespace, blank lines and lines starting with `#` after trimming are ignored. The file accepts 1 to 16 targets and up to 16,384 UTF-16 code units after decoding. Place `--targets FILE` after the optional baseline and use it in place of inline targets. Reports preserve the file order, and the same browser and version validation applies to both input forms.
+
 ## Coverage and limits
 
 | Rule | Chrome | Firefox | Safari |

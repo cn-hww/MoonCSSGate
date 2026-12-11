@@ -1,9 +1,15 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "cn-hww/mooncssgate/cmd/check"
 
+import {
+  "moonbitlang/core/debug",
+}
+
 // Values
 
 // Errors
+#derive(@debug.Debug)
+type CliError
 
 // Types and methods
 

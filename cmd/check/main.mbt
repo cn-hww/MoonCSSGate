@@ -26,21 +26,18 @@ fn arguments() -> Array[String] {
 }
 
 ///|
+let usage = "Usage: check CANDIDATE.css [--baseline BASE.css] (BROWSER:VERSION ... | --targets FILE)"
+
+///|
 fn main {
   let args = arguments()
   if args.length() == 1 && args[0] == "--help" {
-    println(
-      "Usage: check CANDIDATE.css [--baseline BASE.css] BROWSER:VERSION ...",
-    )
+    println(usage)
     println("Exit status: 0 no new findings, 1 new findings, 2 input error.")
     return
   }
   try {
-    guard args.length() >= 2 else {
-      fail(
-        "Usage: check CANDIDATE.css [--baseline BASE.css] BROWSER:VERSION ...",
-      )
-    }
+    guard args.length() >= 2 else { raise CliError(usage) }
     let mut start = 1
     let baseline = if args[1] == "--baseline" {
       guard args.length() >= 4 else {
@@ -51,16 +48,22 @@ fn main {
     } else {
       None
     }
-    let targets : Array[@gate.Target] = []
-    for i in start..<args.length() {
-      match args[i].split(":").collect() {
-        [browser, version] =>
-          targets.push({
-            browser: browser.to_owned(),
-            version: version.to_owned(),
-          })
-        _ => fail("Expected a target such as safari:15.6")
+    let targets = if args[start] == "--targets" {
+      guard args.length() == start + 2 && !args[start + 1].has_prefix("--") else {
+        raise CliError(
+          "--targets needs exactly one filename and replaces inline targets",
+        )
       }
+      let path = args[start + 1]
+      let contents = read(path) catch {
+        error =>
+          raise CliError(
+            "Could not read target file '\{path}' as UTF-8: \{Repr(error)}",
+          )
+      }
+      parse_target_file(path, contents)
+    } else {
+      args[start:].map(arg => parse_target(arg[:], "Command line"))
     }
     let report = @gate.check(read(args[0]), targets, baseline?)
     println(@json.to_json(report).stringify(indent=2))
@@ -68,6 +71,10 @@ fn main {
       finish(1)
     }
   } catch {
+    CliError(message) => {
+      println(message)
+      finish(2)
+    }
     @gate.InvalidTarget(message) => {
       println("Invalid browser target: " + message)
       finish(2)

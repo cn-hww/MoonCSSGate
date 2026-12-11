@@ -1,0 +1,4 @@
+# Desktop browser minimums for the example stylesheets
+safari:17.5
+chrome:117
+firefox:124
