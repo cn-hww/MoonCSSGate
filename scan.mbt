@@ -140,12 +140,74 @@ fn Scanner::selector_comment(
 }
 
 ///|
+fn name_char(c : Char) -> Bool {
+  ident_char(c) || c.to_int() >= 0x80
+}
+
+///|
+/// Only a complete url function name starts a URL token.
+fn Scanner::url_open(self : Scanner) -> Bool {
+  let i = self.index
+  i >= 3 &&
+  (self.input[i - 3] == 'u' || self.input[i - 3] == 'U') &&
+  (self.input[i - 2] == 'r' || self.input[i - 2] == 'R') &&
+  (self.input[i - 1] == 'l' || self.input[i - 1] == 'L') &&
+  (i == 3 || (!name_char(self.input[i - 4]) && self.input[i - 4] != '#'))
+}
+
+///|
+/// Quoted URLs use the regular function scanner. In a raw URL, comment
+/// markers, brackets, semicolons and at signs are part of the payload.
+fn Scanner::raw_url(
+  self : Scanner,
+  out : StringBuilder,
+) -> Bool raise GateError {
+  let mut start = self.index + 1
+  while self.input.get(start) is Some(c) && is_space(c) {
+    start += 1
+  }
+  if self.input.get(start) is Some('"' | '\'') {
+    return false
+  }
+  while self.index < start {
+    out.write_char(self.take())
+  }
+  while self.at() is Some(c) {
+    if c == ')' {
+      out.write_char(self.take())
+      return true
+    }
+    if is_space(c) {
+      while self.at() is Some(space) && is_space(space) {
+        out.write_char(self.take())
+      }
+      if self.at() != Some(')') {
+        self.reject("Quote URLs containing whitespace or close url()")
+      }
+      continue
+    }
+    if c == '"' ||
+      c == '\'' ||
+      c == '(' ||
+      c == '\\' ||
+      c.to_int() < 0x20 ||
+      c.to_int() == 0x7f {
+      self.reject("Invalid or unsupported character in an unquoted URL")
+    }
+    out.write_char(self.take())
+  }
+  self.reject("Unclosed url()")
+  false
+}
+
+///|
 /// Read one selector or declaration component without treating quoted or
 /// parenthesized separators as structural CSS delimiters.
 fn Scanner::component(
   self : Scanner,
   stops : Array[Char],
   selector_context~ : Bool = false,
+  value_context~ : Bool = false,
 ) -> String raise GateError {
   let out = StringBuilder()
   let closers : Array[Char] = []
@@ -167,7 +229,17 @@ fn Scanner::component(
         self.quoted(c, out)
         continue
       }
-      '(' => closers.push(')')
+      '(' => {
+        if value_context && self.url_open() {
+          if closers.length() >= 64 {
+            self.reject("CSS nesting limit exceeded (64)")
+          }
+          if self.raw_url(out) {
+            continue
+          }
+        }
+        closers.push(')')
+      }
       '[' => closers.push(']')
       ')' | ']' =>
         if closers.pop() != Some(c) {
@@ -209,11 +281,17 @@ fn Scanner::declaration_block(
     }
     let line = self.line
     let column = self.column
-    let property = self.component([':', ';', '{', '}']).to_lower()
-    guard !property.is_empty() &&
+    let raw = self.component([':', ';', '{', '}'])
+    let custom = raw.has_prefix("--")
+    let property = if custom { raw } else { raw.to_lower() }
+    let valid = if custom {
+      property.length() > 2 && property.iter().all(name_char)
+    } else {
+      !property.is_empty() &&
       property.iter().all(property_char) &&
-      !(property[0] >= '0' && property[0] <= '9') &&
-      self.at() == Some(':') else {
+      !(property[0] >= '0' && property[0] <= '9')
+    }
+    guard valid && self.at() == Some(':') else {
       raise InvalidCss(
         self.label,
         line,
@@ -222,13 +300,14 @@ fn Scanner::declaration_block(
       )
     }
     ignore(self.take())
-    let value = self.component([';', '}', ':'])
+    let stops = if custom { [';', '}'] } else { [';', '}', ':'] }
+    let value = self.component(stops, value_context=true)
     if self.at() == Some(':') {
       self.reject(
         "Unexpected ':' in declaration value; check for a missing semicolon",
       )
     }
-    guard !value.is_empty() || property.has_prefix("--") else {
+    guard !value.is_empty() || custom else {
       raise InvalidCss(self.label, line, column, "Expected a declaration value")
     }
     result.push({ selector, property, value, line, column, })

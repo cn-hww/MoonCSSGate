@@ -22,3 +22,5 @@ The layer example and tests were authored for this project. Named block and orde
 The feature query example and tests were authored for this project. The block structure follows [W3C CSS Conditional Rules](https://www.w3.org/TR/css-conditional-3/#at-supports).
 
 The container query example and tests follow the block structure in the [CSS Conditional Rules Level 5 editor’s draft](https://drafts.csswg.org/css-conditional-5/#container-rule).
+
+Scanner regressions were written for this project using the rules for [CSS comments](https://www.w3.org/TR/css-syntax-3/#consume-comments), [descendant combinators](https://www.w3.org/TR/selectors-4/#descendant-combinators), [custom properties](https://www.w3.org/TR/css-variables-1/#defining-variables) and [URL tokens](https://www.w3.org/TR/css-syntax-3/#consume-url-token). The scanner implements the subset documented in the README.

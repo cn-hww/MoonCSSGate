@@ -2,6 +2,55 @@
 let safari15 : @mooncssgate.Target = { browser: "safari", version: "15.6", }
 
 ///|
+test "custom tokens and asset URLs preserve following checks and baseline counts" {
+  for
+    prefix in [
+      "--色:red", "--Theme🌙:夜", "--clock:12:30", "--tokens: [a:b] : var(--色, red)",
+      "background:url(icons/user@2x.png)", "background:URL( https://cdn.test/a@2x.png )",
+      "background:image-set(uRL(icon@2x.png) 2x, url('icon (1).png') 1x)", "background:url(data:image/svg+xml;charset=utf8,%3Csvg%3E)",
+      "background:url(icons/*raw[@2x.png)", "background:url(  \"a ) b@2x.png\")",
+    ] {
+    let css = ".a{" + prefix + ";\r\n  grid-template-columns:subgrid}"
+    let report = @mooncssgate.check(css, [safari15])
+    assert_eq((report.declarations, report.covered_declarations), (2, 1))
+    assert_eq(report.findings.length(), 1)
+    let finding = report.findings[0]
+    assert_eq((finding.line, finding.column), (2, 3))
+    assert_eq(finding.property, "grid-template-columns")
+    assert_false(report.passes())
+    assert_true(@mooncssgate.check(css, [safari15], baseline=css).passes())
+  }
+}
+
+///|
+test "URL and custom property support stays bounded and local to values" {
+  for
+    bad in [
+      "--:x", "--a b:12:30", "--clock:[12:30)", "color:red background:blue", "background:myurl(user@2x.png)",
+      "background:url(a b)", "background:url(a(b))", "background:url(a'b)", "background:url(a\\b)",
+      "background:url(unclosed", "background:url(x\u0001)", "background:url(x\u007f)",
+      "color:@import",
+    ] {
+    assert_true(
+      attempt(".a{" + bad + "}", [safari15])
+      is Some(@mooncssgate.InvalidCss("candidate", _, _, _)),
+    )
+  }
+  let nested = depth => {
+    ".a{--img:" +
+    "f(".repeat(depth) +
+    "url(icon@2x.png)" +
+    ")".repeat(depth) +
+    "}"
+  }
+  assert_true(
+    attempt("", [safari15], baseline=nested(64))
+    is Some(@mooncssgate.InvalidCss("baseline", _, _, _)),
+  )
+  assert_true(@mooncssgate.check(nested(63), [safari15]).passes())
+}
+
+///|
 test "selector comments cannot reuse a descendant baseline for a compound" {
   let rule = "{grid-template-columns:subgrid}"
   let descendant = ".a .b" + rule
