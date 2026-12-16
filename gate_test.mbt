@@ -2,6 +2,69 @@
 let safari15 : @mooncssgate.Target = { browser: "safari", version: "15.6", }
 
 ///|
+test "selector comments cannot reuse a descendant baseline for a compound" {
+  let rule = "{grid-template-columns:subgrid}"
+  let descendant = ".a .b" + rule
+  let compound = ".a.b" + rule
+  for selector in [".a/**/.b", ".a/* note *//**/.b", ".a/*\n*/.b"] {
+    let candidate = selector + rule
+    let report = @mooncssgate.check(candidate, [safari15], baseline=descendant)
+    assert_false(report.passes())
+    assert_true(report.findings[0].new_in_candidate)
+    assert_eq(report.findings[0].selector, ".a.b")
+    assert_true(
+      @mooncssgate.check(candidate, [safari15], baseline=compound).passes(),
+    )
+    assert_false(
+      @mooncssgate.check(descendant, [safari15], baseline=candidate).passes(),
+    )
+  }
+  for selector in [".a /**/.b", ".a/**/ .b", ".a /**/ .b"] {
+    let candidate = selector + rule
+    assert_true(
+      @mooncssgate.check(candidate, [safari15], baseline=descendant).passes(),
+    )
+    assert_false(
+      @mooncssgate.check(candidate, [safari15], baseline=compound).passes(),
+    )
+  }
+}
+
+///|
+test "comment normalization respects quoted text, scopes and token boundaries" {
+  let rule = "{text-wrap:balance}"
+  let css = "@supports selector(.a/**/.b) { :is(.a/*\n*/.b)[title='/**/']" +
+    rule +
+    "}"
+  let old = css.replace_all(old=".a/**/.b", new=".a .b")
+  let report = @mooncssgate.check(css, [safari15], baseline=old)
+  assert_false(report.passes())
+  assert_eq(
+    report.findings[0].selector,
+    "@supports selector(.a.b) { :is(.a.b)[title='/**/'] }",
+  )
+  assert_eq(report.findings[0].line, 2)
+  let separated = "[data-x=a/**/i]" + rule
+  let joined = "[data-x=ai]" + rule
+  assert_false(
+    @mooncssgate.check(separated, [safari15], baseline=joined).passes(),
+  )
+  let mixed = ".a/**/.b" + rule + ".a .b" + rule + ".a.b" + rule
+  let duplicates = @mooncssgate.check(
+    mixed,
+    [safari15],
+    baseline=".a .b" + rule + ".a.b" + rule,
+  )
+  assert_eq(duplicates.findings.map(f => f.new_in_candidate), [
+    false, false, true,
+  ])
+  assert_true(
+    attempt(".a/* unfinished", [safari15])
+    is Some(@mooncssgate.InvalidCss("candidate", _, _, _)),
+  )
+}
+
+///|
 test "container query paths distinguish otherwise identical declarations" {
   let css = "@layer cards {\n@CONTAINER Catalog (inline-size >= 36rem) {\n@container style(--wide: true) {\n  .title { text-wrap: balance }\n}}}"
   let report = @mooncssgate.check(css, [safari15], baseline="\n" + css)

@@ -113,11 +113,39 @@ fn Scanner::quoted(
 }
 
 ///|
+/// A comment supplies no descendant combinator. Preserve a token boundary
+/// when removing it could join names, numbers or function tokens.
+fn Scanner::selector_comment(
+  self : Scanner,
+  out : StringBuilder,
+) -> Unit raise GateError {
+  if out.is_empty() || is_space(self.input[self.index - 1]) {
+    self.skip_space()
+    return
+  }
+  while self.comment_here() {
+    self.comment()
+  }
+  guard self.at() is Some(next) else { return }
+  if is_space(next) {
+    return
+  }
+  match next {
+    '{' | '[' | ']' | ')' | ':' | ',' | '#' => ()
+    '.' if !(self.input.get(self.index + 1) is Some(digit) &&
+      digit >= '0' &&
+      digit <= '9') => ()
+    _ => out.write_string("/**/")
+  }
+}
+
+///|
 /// Read one selector or declaration component without treating quoted or
 /// parenthesized separators as structural CSS delimiters.
 fn Scanner::component(
   self : Scanner,
   stops : Array[Char],
+  selector_context~ : Bool = false,
 ) -> String raise GateError {
   let out = StringBuilder()
   let closers : Array[Char] = []
@@ -126,8 +154,12 @@ fn Scanner::component(
       break
     }
     if self.comment_here() {
-      self.comment()
-      out.write_char(' ')
+      if selector_context {
+        self.selector_comment(out)
+      } else {
+        self.comment()
+        out.write_char(' ')
+      }
       continue
     }
     match c {
@@ -268,7 +300,10 @@ fn Scanner::group_header(self : Scanner) -> String? raise GateError {
     !(name != "layer" && c == '(') {
     self.reject("Expected a separator after @" + name)
   }
-  let prelude = self.component(['{', ';', '}'])
+  let prelude = self.component(
+    ['{', ';', '}'],
+    selector_context=name != "layer",
+  )
   if (name == "supports" || name == "container") && prelude.is_empty() {
     raise InvalidCss(
       self.label,
@@ -336,7 +371,7 @@ fn Scanner::rules(
         ignore(groups.pop())
       }
     } else {
-      let selector = self.component(['{', ';', '}'])
+      let selector = self.component(['{', ';', '}'], selector_context=true)
       if selector.is_empty() || self.at() != Some('{') {
         self.reject("Expected a selector followed by an opening brace")
       }
