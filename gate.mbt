@@ -118,6 +118,8 @@ fn covered(decl : Declaration) -> Array[Feature] {
         },
       ]
     "container-type" => container_features(value)
+    "overflow" | "overflow-x" | "overflow-y" =>
+      overflow_features(decl.property, value)
     "field-sizing" => {
       guard keyword_words(value) is [keyword] &&
         (keyword == "content" || keyword == "fixed") else {

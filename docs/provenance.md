@@ -9,6 +9,7 @@ The threshold rows are manually selected from MDN browser-compat-data v7.3.0, li
 - [container-type inline-size, size and scroll-state](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/container-type.json)
 - [aspect-ratio](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/aspect-ratio.json)
 - [field-sizing content and fixed](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/field-sizing.json)
+- [overflow multiple_keywords and clip](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/overflow.json), [overflow-x clip](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/overflow-x.json) and [overflow-y clip](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/overflow-y.json). Firefox thresholds use the standard spelling, excluding the earlier vendor alias.
 - [text-wrap balance and pretty](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/text-wrap.json)
 - [text-wrap-style balance and pretty](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/text-wrap-style.json)
 - [white-space keyword records](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/white-space.json)

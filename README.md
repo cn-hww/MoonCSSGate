@@ -47,6 +47,8 @@ Use `Target::parse` to validate one exact pair in a build tool. The CLI reports 
 | `container-type: scroll-state` | 133 | Unavailable in dataset | Unavailable in dataset |
 | `aspect-ratio` (property availability) | 88 | 89 | 15 |
 | `field-sizing: content / fixed` | 123 | Unavailable in dataset | 26.2 |
+| `overflow` with two keywords | 68 | 61 | 13.1 |
+| `clip` in `overflow`, `overflow-x` or `overflow-y` | 90 | 81 | 16 |
 | `text-wrap: balance` | 114 | 121 | 17.5 |
 | `text-wrap: pretty` | 117 | Unavailable in dataset | 26 |
 | `text-wrap-style: balance` | 130 | 124 | 17.5 |
@@ -55,6 +57,8 @@ Use `Target::parse` to validate one exact pair in a build tool. The CLI reports 
 | `white-space: collapse / preserve / preserve-breaks / wrap` | 114 | 124 | 18 |
 | `white-space-collapse: break-spaces / collapse / preserve / preserve-breaks` | 114 | 124 | 17.4 |
 | `white-space: preserve-spaces` and `white-space-collapse: preserve-spaces` | Unavailable in dataset | 124 | Unavailable in dataset |
+
+The two-keyword `overflow` check accepts pairs drawn from `visible`, `hidden`, `clip`, `scroll` and `auto`. Run the Node command with `examples/overflow.css safari:13 safari:15.6 safari:16`. Line 3 counts once toward coverage. Safari 13 gets two findings for the pair syntax and `clip`, Safari 15.6 gets only the `clip` finding, and Safari 16 passes both. The fallback on line 2 does not suppress findings.
 
 Try a textarea that grows with its contents. The following command exits 1 and reports line 6 for Safari. Change `safari:26.1` to `safari:26.2` to pass. Only the explicit sizing keyword is checked in this example.
 

@@ -61,5 +61,6 @@ jobs:
       - run: node _build/js/debug/build/cmd/check/check.js examples/feature-query.css safari:16 chrome:117
       - run: node _build/js/debug/build/cmd/check/check.js examples/whitespace.css safari:18 chrome:114 firefox:124
       - run: node _build/js/debug/build/cmd/check/check.js examples/composer.css safari:26.2 chrome:123
+      - run: node _build/js/debug/build/cmd/check/check.js examples/overflow.css safari:16 chrome:90 firefox:81
       - run: node _build/js/debug/build/cmd/check/check.js examples/container-query.css safari:17.5 chrome:114
       - run: node _build/js/debug/build/cmd/check/check.js examples/container-query.css --baseline examples/headline.css --targets examples/browser-targets.txt
