@@ -1,0 +1,7 @@
+.composer textarea {
+  --边框色: #687086;
+  border: 1px solid var(--边框色);
+  min-block-size: 3lh;
+  max-block-size: 12lh;
+  field-sizing: content;
+}

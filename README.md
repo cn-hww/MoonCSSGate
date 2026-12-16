@@ -1,6 +1,6 @@
 # MoonCSSGate
 
-Check selected layout and text wrapping features in shipped CSS against explicit desktop browser versions. Run the same gate on its own during initial adoption or compare a candidate build with a baseline to block newly introduced findings.
+Check selected layout, form sizing and text wrapping features in shipped CSS against explicit desktop browser versions. Run the same gate on its own during initial adoption or compare a candidate build with a baseline to block newly introduced findings.
 
 ## Quick start
 
@@ -46,6 +46,7 @@ Use `Target::parse` to validate one exact pair in a build tool. The CLI reports 
 | `container-type: size` | 105 | 110 | 16 |
 | `container-type: scroll-state` | 133 | Unavailable in dataset | Unavailable in dataset |
 | `aspect-ratio` (property availability) | 88 | 89 | 15 |
+| `field-sizing: content / fixed` | 123 | Unavailable in dataset | 26.2 |
 | `text-wrap: balance` | 114 | 121 | 17.5 |
 | `text-wrap: pretty` | 117 | Unavailable in dataset | 26 |
 | `text-wrap-style: balance` | 130 | 124 | 17.5 |
@@ -54,6 +55,12 @@ Use `Target::parse` to validate one exact pair in a build tool. The CLI reports 
 | `white-space: collapse / preserve / preserve-breaks / wrap` | 114 | 124 | 18 |
 | `white-space-collapse: break-spaces / collapse / preserve / preserve-breaks` | 114 | 124 | 17.4 |
 | `white-space: preserve-spaces` and `white-space-collapse: preserve-spaces` | Unavailable in dataset | 124 | Unavailable in dataset |
+
+Try a textarea that grows with its contents. The following command exits 1 and reports line 6 for Safari. Change `safari:26.1` to `safari:26.2` to pass. Only the explicit sizing keyword is checked in this example.
+
+```sh
+node _build/js/debug/build/cmd/check/check.js examples/composer.css safari:26.1 chrome:123
+```
 
 Text wrapping checks cover the single-keyword forms listed above, including optional `!important`. Run the Node command with `examples/headline.css safari:17.4` to see a minimum version of 17.5. Safari 17.5 and 17.10 pass this example.
 
@@ -73,7 +80,7 @@ Custom properties may use unescaped non-ASCII names and values with colons, such
 
 The scanner recognizes comments, strings and balanced functions/brackets. It rejects anonymous layers, other at-rules such as `@import`, selector nesting inside declaration blocks, escapes outside strings, brace-valued declarations and malformed structure. Full CSS grammar, browser support for the group rule itself, condition evaluation, cascade, fallback, runtime variables, mobile browsers and vendor-specific syntax are outside the analysis scope. Coverage counts give the number of checked declarations and the total scanned. A pass covers only the listed checks.
 
-The report's one-based locations use Unicode scalar columns after CSS newline normalization. Input is capped at 1,000,000 UTF-16 units per stylesheet, nesting within components at 64, and the target list at 16. The CLI reads files in full before applying the decoded size limit. Versions have up to four integer components and missing trailing components compare as zero. The report keeps the version spelling from the target and the threshold from the dataset.
+The report's one-based locations use Unicode scalar columns after CSS newline normalization. Input is capped at 1,000,000 UTF-16 units per stylesheet, nesting within components at 64, and the target list at 16. The CLI reads files in full before applying the decoded size limit. Versions have one to four components of one to five decimal digits each. The major version must be positive. Missing trailing components compare as zero. The report keeps the version spelling from the target and the threshold from the dataset.
 
 Baseline matching consumes occurrences one-to-one by scoped selector, case-normalized property and trimmed value. In selectors and query conditions, a comment by itself introduces no whitespace. For example, `.a/**/.b` matches a baseline of `.a.b`, while `.a /**/.b` matches `.a .b`. The scanner retains an empty `/**/` where removing a comment could join tokens. Quoted text stays literal. Declaration values use spaces for comments. Other formatting changes can still produce new findings. Reports follow candidate declaration order and then target order.
 

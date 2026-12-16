@@ -118,6 +118,20 @@ fn covered(decl : Declaration) -> Array[Feature] {
         },
       ]
     "container-type" => container_features(value)
+    "field-sizing" => {
+      guard keyword_words(value) is [keyword] &&
+        (keyword == "content" || keyword == "fixed") else {
+        return []
+      }
+      [
+        {
+          id: "css.properties.field-sizing." + keyword.to_owned(),
+          chrome: Some("123"),
+          firefox: None,
+          safari: Some("26.2"),
+        },
+      ]
+    }
     "white-space" | "white-space-collapse" =>
       whitespace_features(decl.property, value)
     "text-wrap" | "text-wrap-style" => {

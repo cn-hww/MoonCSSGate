@@ -8,6 +8,7 @@ The threshold rows are manually selected from MDN browser-compat-data v7.3.0, li
 - [grid-template-rows.subgrid](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/grid-template-rows.json)
 - [container-type inline-size, size and scroll-state](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/container-type.json)
 - [aspect-ratio](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/aspect-ratio.json)
+- [field-sizing content and fixed](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/field-sizing.json)
 - [text-wrap balance and pretty](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/text-wrap.json)
 - [text-wrap-style balance and pretty](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/text-wrap-style.json)
 - [white-space keyword records](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/white-space.json)
