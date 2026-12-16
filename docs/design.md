@@ -8,6 +8,15 @@ The release boundary is a source-located check of selected declaration features 
 
 The public API comprises `Target`, `Target::parse`, `check`, `Finding`, `Report`, `Report::passes` and `GateError`. Reports include dataset identity, declared targets, coverage counts and exact failing witnesses. Unsupported structure or malformed input produces a diagnostic. No stylesheet is transformed.
 
-The README example is the offline acceptance workflow. Evaluators can verify old/new browser boundaries, duplicate baseline witnesses, error recovery, JSON round trips and deterministic output without a private service.
+## How the baseline affects a build
+
+For Safari 15.6, the `.card` rule in [candidate.css](../examples/candidate.css) uses `subgrid`, which requires Safari 16 in the bundled data. The same declaration can produce two different build decisions depending on the previous release.
+
+| Previous release | Report for the candidate | CLI exit code |
+|---|---|---|
+| [base.css](../examples/base.css) | The grid used `repeat(2, 1fr)`. The `subgrid` finding is new. | 1 |
+| [candidate.css](../examples/candidate.css) | The same `subgrid` finding is still visible with `new_in_candidate: false`. | 0 |
+
+Each matching declaration in the baseline accounts for one occurrence in the candidate. If the candidate repeats the same rule twice and the baseline contains it once, the second occurrence blocks the build.
 
 Planned extensions include a validated import format for a larger compatibility dataset and context-aware reporting for `@supports` guards.
