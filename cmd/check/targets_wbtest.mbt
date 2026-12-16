@@ -27,8 +27,28 @@ test "target files reject invalid syntax with the physical line number" {
 }
 
 ///|
+test "semantic target errors include physical lines even after comments" {
+  for
+    (bad, reason) in [
+      ("chrome:x", "Expected a numeric browser version such as 15.6"),
+      ("safari:0", "Browser major version must be positive"),
+      (
+        "edge:120", "Supported browser identifiers are chrome, firefox, and safari",
+      ),
+      ("safari:16", "Duplicate browser target safari:16"),
+    ] {
+    assert_eq(
+      target_file_error(
+        "safari:16\r\n# shared\r\n\r\n " + bad + " \r\nchrome:120",
+      ),
+      "targets.txt:4: " + reason,
+    )
+  }
+}
+
+///|
 test "target files enforce the entry limit and decoded size limit" {
-  let at_limit = "safari:17.5\n".repeat(16)
+  let at_limit = Array::makei(16, i => "safari:17.\{i}\n").join("")
   assert_eq(parse_target_file("targets.txt", at_limit).length(), 16)
   assert_eq(
     target_file_error(at_limit + "chrome:117"),

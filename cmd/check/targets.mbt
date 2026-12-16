@@ -9,10 +9,9 @@ fn parse_target(
   text : StringView,
   location : String,
 ) -> @gate.Target raise CliError {
-  match text.split(":").collect() {
-    [browser, version] if !browser.is_empty() && !version.is_empty() =>
-      { browser: browser.to_owned(), version: version.to_owned(), }
-    _ => raise CliError(location + ": expected a target such as safari:15.6")
+  @gate.Target::parse(text) catch {
+    @gate.InvalidTarget(message) => raise CliError(location + ": " + message)
+    error => raise CliError(location + ": \{Repr(error)}")
   }
 }
 
@@ -34,7 +33,11 @@ fn parse_target_file(
     guard targets.length() < 16 else {
       raise CliError(location + ": supply at most 16 browser targets")
     }
-    targets.push(parse_target(line, location))
+    let target = parse_target(line, location)
+    guard !targets.contains(target) else {
+      raise CliError("\{location}: Duplicate browser target \{line}")
+    }
+    targets.push(target)
   }
   guard !targets.is_empty() else {
     raise CliError("Target file '\{path}' has no browser targets")

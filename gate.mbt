@@ -187,6 +187,34 @@ fn decimal_component(part : StringView) -> Int32 {
 }
 
 ///|
+fn Target::checked_version(self : Target) -> Array[Int32] raise GateError {
+  guard self.browser == "chrome" ||
+    self.browser == "firefox" ||
+    self.browser == "safari" else {
+    raise InvalidTarget(
+      "Supported browser identifiers are chrome, firefox, and safari",
+    )
+  }
+  parse_version(self.version)
+}
+
+///|
+/// Parse one exact browser:version pair, preserving the version spelling.
+pub fn Target::parse(text : StringView) -> Target raise GateError {
+  guard text.split(":").collect() is [browser, version] &&
+    !browser.is_empty() &&
+    !version.is_empty() else {
+    raise InvalidTarget("expected a target such as safari:15.6")
+  }
+  let target : Target = {
+    browser: browser.to_owned(),
+    version: version.to_owned(),
+  }
+  ignore(target.checked_version())
+  target
+}
+
+///|
 /// Thresholds in the bundled catalog are trusted digit-only constants.
 fn below_minimum(version : Array[Int32], minimum : String?) -> Bool {
   guard minimum is Some(raw) else { return true }
@@ -221,19 +249,12 @@ pub fn check(
   let versions : Array[Array[Int32]] = []
   let seen : Map[(String, String), Bool] = Map([])
   for target in targets {
-    guard target.browser == "chrome" ||
-      target.browser == "firefox" ||
-      target.browser == "safari" else {
-      raise InvalidTarget(
-        "Supported browser identifiers are chrome, firefox, and safari",
-      )
-    }
     let key = (target.browser, target.version)
     guard !seen.contains(key) else {
       raise InvalidTarget("Duplicate browser target")
     }
     seen[key] = true
-    versions.push(parse_version(target.version))
+    versions.push(target.checked_version())
   }
   let previous : Map[(String, String, String), Int32] = Map([])
   if baseline is Some(css) {

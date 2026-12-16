@@ -46,6 +46,7 @@ pub(all) struct Target {
   browser : String
   version : String
 }
+pub fn Target::parse(StringView) -> Self raise GateError
 
 // Type aliases
 

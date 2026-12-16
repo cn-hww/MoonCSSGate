@@ -2,6 +2,25 @@
 let safari15 : @mooncssgate.Target = { browser: "safari", version: "15.6", }
 
 ///|
+test "a parsed target retains its spelling and follows the same rules as check" {
+  let target = @mooncssgate.Target::parse("safari:15.06.0")
+  assert_eq(target.version, "15.06.0")
+  let report = @mooncssgate.check(".a{grid-template-rows:subgrid}", [target])
+  assert_eq(report.findings[0].target, target)
+  for
+    bad in ["chrome:", "chrome:x", "safari:0", "firefox:1.2.3.4.5", "edge:120"] {
+    let rejected = try {
+      ignore(@mooncssgate.Target::parse(bad[:]))
+      false
+    } catch {
+      @mooncssgate.InvalidTarget(_) => true
+      _ => false
+    }
+    assert_true(rejected)
+  }
+}
+
+///|
 test "custom tokens and asset URLs preserve following checks and baseline counts" {
   for
     prefix in [

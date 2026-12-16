@@ -6,7 +6,7 @@ The release boundary is a source-located check of selected declaration features 
 2. A team adding the gate to a legacy site checks the current artifact without a baseline. It reviews all reported occurrences, then starts passing the last released stylesheet as the baseline for subsequent PRs.
 3. A MoonBit build tool calls `check` on emitted CSS before packaging. It presents `Finding` locations in its existing build report and treats `GateError` as an incomplete check.
 
-The minimal public API comprises `Target`, `check`, `Finding`, `Report`, `Report::passes` and `GateError`. Reports include dataset identity, declared targets, coverage counts and exact failing witnesses. Unsupported structure or malformed input produces a diagnostic rather than a partial verdict. No stylesheet is transformed.
+The public API comprises `Target`, `Target::parse`, `check`, `Finding`, `Report`, `Report::passes` and `GateError`. Reports include dataset identity, declared targets, coverage counts and exact failing witnesses. Unsupported structure or malformed input produces a diagnostic. No stylesheet is transformed.
 
 The README example is the offline acceptance workflow. Evaluators can verify old/new browser boundaries, duplicate baseline witnesses, error recovery, JSON round trips and deterministic output without a private service.
 

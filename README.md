@@ -17,7 +17,8 @@ The command prints a JSON report and exits **1**. It points to the `grid-templat
 The verifier runs offline after toolchain and dependency setup. For a local library consumer, use `import { "cn-hww/mooncssgate" @gate }` in a package with this module available.
 
 ```moonbit
-let report = @gate.check(css, [{ browser: "safari", version: "15.6" }])
+let css = ".cards { grid-template-columns: subgrid }"
+let report = @gate.check(css, [@gate.Target::parse("safari:16")])
 assert_true(report.passes())
 ```
 
@@ -32,6 +33,8 @@ node _build/js/debug/build/cmd/check/check.js examples/container-query.css --bas
 ```
 
 Use a UTF-8 file with one `browser:version` entry per line. LF and CRLF are accepted. Surrounding whitespace, blank lines and lines starting with `#` after trimming are ignored. The file accepts 1 to 16 targets and up to 16,384 UTF-16 code units after decoding. Place `--targets FILE` after the optional baseline and use it in place of inline targets. Reports preserve the file order, and the same browser and version validation applies to both input forms.
+
+Use `Target::parse` to validate one exact pair in a build tool. The CLI reports the file and physical line for malformed entries, unsupported browsers, invalid versions and duplicate pairs. For example, `chrome:x` on the third line produces `targets.txt:3: Expected a numeric browser version such as 15.6` and exits 2.
 
 ## Coverage and limits
 
