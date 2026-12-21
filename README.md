@@ -50,6 +50,26 @@ Use a UTF-8 file with one `browser:version` entry per line. LF and CRLF are acce
 
 Use `Target::parse` to validate one exact pair in a build tool. The CLI reports the file and physical line for malformed entries, unsupported browsers, invalid versions and duplicate pairs. For example, `chrome:x` on the third line produces `targets.txt:3: Expected a numeric browser version such as 15.6` and exits 2.
 
+## Test a release policy with a local catalog
+
+The bundled thresholds remain the default. A team may require a later browser release for a feature. In [thresholds.txt](examples/thresholds.txt), the sample policy requires Safari 16.1 for column subgrids. This is a local requirement. The bundled browser data still records 16.
+
+```sh
+node _build/js/debug/build/cmd/check/check.js examples/escaped.css --baseline examples/base.css safari:16
+node _build/js/debug/build/cmd/check/check.js examples/escaped.css --baseline examples/base.css --catalog examples/thresholds.txt safari:16
+node _build/js/debug/build/cmd/check/check.js examples/escaped.css --baseline examples/base.css --catalog examples/thresholds.txt safari:16.1
+```
+
+The commands exit 0, 1 and 0. The second reports the escaped grid declaration on line 4, with `dataset` set to `gallery-policy-v1`. The catalog applies to both stylesheets. Place `--catalog FILE` after any baseline and before inline targets or `--targets FILE`.
+
+Use UTF-8 with LF or CRLF and at most 65,536 decoded UTF-16 units. Blank lines and whole lines starting with `#` after trimming are ignored. Separate fields with spaces or tabs.
+
+- Start with `dataset NAME`. Use 1–128 ASCII letters, digits or characters from `_-.@/`. Give each policy revision a distinct name.
+- Write one or more rows of `FEATURE CHROME FIREFOX SAFARI`. Use a dotted version or the literal `unavailable` in each browser column. Each row replaces all three thresholds. Omitted features retain their bundled data.
+- Unknown or repeated IDs, extra fields, invalid versions and overrides using the bundled dataset name produce an input error. The CLI prints the path and line, then exits 2. Catalog files cannot introduce new CSS syntax or rules.
+
+In MoonBit, use `Catalog::bundled().features()` for the sorted list of IDs. Load a policy with `Catalog::parse(text)`, run `catalog.check(css, targets)` or query `catalog.support(feature, target)`. Results distinguish `Supported(minimum)`, `Requires(minimum)`, `Unavailable` and `Unknown` (unrecognized feature). `catalog.to_text()` writes sorted overrides without comments. The bundled catalog serializes to its reserved header alone. Overrides are relative to the bundled data, so pin the module version alongside the policy.
+
 ## Coverage and limits
 
 | Rule | Chrome | Firefox | Safari |

@@ -26,7 +26,21 @@ fn arguments() -> Array[String] {
 }
 
 ///|
-let usage = "Usage: check CANDIDATE.css [--baseline BASE.css] (BROWSER:VERSION ... | --targets FILE)"
+let usage = "Usage: check CANDIDATE.css [--baseline BASE.css] [--catalog FILE] (BROWSER:VERSION ... | --targets FILE)"
+
+///|
+fn read_catalog(path : String) -> @gate.Catalog raise CliError {
+  let source = read(path) catch {
+    error =>
+      raise CliError(
+        "Could not read catalog '\{path}' as UTF-8: \{Repr(error)}",
+      )
+  }
+  @gate.Catalog::parse(source) catch {
+    @gate.InvalidCatalog(line, reason) =>
+      raise CliError("\{path}:\{line}: \{reason}")
+  }
+}
 
 ///|
 fn main {
@@ -48,6 +62,16 @@ fn main {
     } else {
       None
     }
+    let catalog = if args[start] == "--catalog" {
+      guard args.length() >= start + 3 && !args[start + 1].has_prefix("--") else {
+        raise CliError("--catalog needs a filename followed by browser targets")
+      }
+      let path = args[start + 1]
+      start += 2
+      read_catalog(path)
+    } else {
+      @gate.Catalog::bundled()
+    }
     let targets = if args[start] == "--targets" {
       guard args.length() == start + 2 && !args[start + 1].has_prefix("--") else {
         raise CliError(
@@ -65,7 +89,7 @@ fn main {
     } else {
       args[start:].map(arg => parse_target(arg[:], "Command line"))
     }
-    let report = @gate.check(read(args[0]), targets, baseline?)
+    let report = catalog.check(read(args[0]), targets, baseline?)
     println(@json.to_json(report).stringify(indent=2))
     if !report.passes() {
       finish(1)

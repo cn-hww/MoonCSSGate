@@ -1,0 +1,5 @@
+.sm\:gallery {
+  width: clamp(18rem, calc(100% - var(--gap, 1rem)), 64rem);
+  display: grid;
+  \67 rid-template-columns: sub\67 rid [start] repeat(2, [item]) [end];
+}

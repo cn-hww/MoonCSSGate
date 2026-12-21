@@ -6,7 +6,9 @@ The release boundary is a source-located check of selected declaration features 
 2. A team adding the gate to a legacy site checks the current artifact without a baseline. It reviews all reported occurrences, then starts passing the last released stylesheet as the baseline for subsequent PRs.
 3. A MoonBit build tool calls `check` on emitted CSS before packaging. It presents `Finding` locations in its existing build report and treats `GateError` as an incomplete check.
 
-The public API comprises `Target`, `Target::parse`, `check`, `Finding`, `Report`, `Report::passes` and `GateError`. Reports include dataset identity, declared targets, coverage counts and exact failing witnesses. Unsupported structure or malformed input produces a diagnostic. No stylesheet is transformed.
+The scanner tracks source positions as it reads CSS. The public `parse_value` function and stylesheet checks share the same reader for numbers, identifiers, function arguments and priority. Pattern matching yields feature IDs. The catalog resolves each ID against pre-parsed desktop version thresholds. The default `check` delegates to `Catalog::bundled().check`.
+
+A custom `Catalog` copies the bundled index, then validates each replacement row before returning the new snapshot. A rejected catalog raises `CatalogError` and leaves previous snapshots intact. Browser and stylesheet failures use `GateError`. A completed `Report` includes the selected dataset, targets, coverage counts and locations. No stylesheet is transformed.
 
 ## How the baseline affects a build
 
@@ -19,4 +21,4 @@ For Safari 15.6, the `.card` rule in [candidate.css](../examples/candidate.css) 
 
 Each matching declaration in the baseline accounts for one occurrence in the candidate. If the candidate repeats the same rule twice and the baseline contains it once, the second occurrence blocks the build.
 
-Planned extensions include a validated import format for a larger compatibility dataset and context-aware reporting for `@supports` guards.
+Evaluating `@supports` guards remains planned. The current scanner includes declarations inside those blocks regardless of the condition.

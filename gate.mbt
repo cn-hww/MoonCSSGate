@@ -36,15 +36,6 @@ pub fn Report::passes(self : Report) -> Bool {
 }
 
 ///|
-// None represents BCD version_added: false.
-priv struct Feature {
-  id : String
-  chrome : String?
-  firefox : String?
-  safari : String?
-}
-
-///|
 fn keyword_words(parts : Array[ValuePart]) -> Array[String] {
   let result = []
   for part in parts {
@@ -55,97 +46,35 @@ fn keyword_words(parts : Array[ValuePart]) -> Array[String] {
 }
 
 ///|
-fn container_features(words : Array[String]) -> Array[Feature] {
-  let inline : Feature = {
-    id: "css.properties.container-type.inline-size",
-    chrome: Some("105"),
-    firefox: Some("110"),
-    safari: Some("16"),
-  }
-  let size : Feature = {
-    id: "css.properties.container-type.size",
-    chrome: Some("105"),
-    firefox: Some("110"),
-    safari: Some("16"),
-  }
-  let scroll : Feature = {
-    id: "css.properties.container-type.scroll-state",
-    chrome: Some("133"),
-    firefox: None,
-    safari: None,
-  }
-  match words {
-    ["inline-size"] => [inline]
-    ["size"] => [size]
-    ["scroll-state"] => [scroll]
-    ["inline-size", "scroll-state"] | ["scroll-state", "inline-size"] =>
-      [inline, scroll]
-    ["size", "scroll-state"] | ["scroll-state", "size"] => [size, scroll]
-    _ => []
-  }
-}
-
-///|
-fn covered(decl : Declaration) -> Array[Feature] {
-  let words = keyword_words(decl.parts)
+fn Catalog::covered(self : Catalog, decl : Declaration) -> Array[String] {
+  let base = "css.properties." + decl.property
   match decl.property {
-    "aspect-ratio" =>
-      [
-        {
-          id: "css.properties.aspect-ratio",
-          chrome: Some("88"),
-          firefox: Some("89"),
-          safari: Some("15"),
-        },
-      ]
-    "container-type" => container_features(words)
-    "overflow" | "overflow-x" | "overflow-y" =>
-      overflow_features(decl.property, words)
-    "field-sizing" => {
-      guard words is [keyword] && (keyword == "content" || keyword == "fixed") else {
-        return []
-      }
-      [
-        {
-          id: "css.properties.field-sizing." + keyword,
-          chrome: Some("123"),
-          firefox: None,
-          safari: Some("26.2"),
-        },
-      ]
-    }
-    "white-space" | "white-space-collapse" =>
-      whitespace_features(decl.property, words)
-    "text-wrap" | "text-wrap-style" => {
-      let longhand = decl.property == "text-wrap-style"
-      let feature = match words {
-        ["balance"] =>
-          {
-            id: "css.properties." + decl.property + ".balance",
-            chrome: Some(if longhand { "130" } else { "114" }),
-            firefox: Some(if longhand { "124" } else { "121" }),
-            safari: Some("17.5"),
-          }
-        ["pretty"] =>
-          {
-            id: "css.properties." + decl.property + ".pretty",
-            chrome: Some(if longhand { "130" } else { "117" }),
-            firefox: None,
-            safari: Some("26"),
-          }
-        _ => return []
-      }
-      [feature]
-    }
+    "aspect-ratio" => [base]
     "grid-template-columns" | "grid-template-rows" if is_subgrid(decl.parts) =>
-      [
-        {
-          id: "css.properties." + decl.property + ".subgrid",
-          chrome: Some("117"),
-          firefox: Some("71"),
-          safari: Some("16"),
-        },
-      ]
+      [base + ".subgrid"]
+    "overflow" | "overflow-x" | "overflow-y" =>
+      overflow_features(decl.property, keyword_words(decl.parts))
+    "container-type"
+    | "field-sizing"
+    | "white-space"
+    | "white-space-collapse"
+    | "text-wrap"
+    | "text-wrap-style" =>
+      match keyword_words(decl.parts) {
+        [keyword] => {
+          let id = base + "." + keyword
+          if self.entries.contains(id) {
+            [id]
+          } else {
+            []
+          }
+        }
+        [size, "scroll-state"] | ["scroll-state", size] if decl.property ==
+          "container-type" &&
+          (size == "size" || size == "inline-size") =>
+          [base + "." + size, base + ".scroll-state"]
+        _ => []
+      }
     _ => []
   }
 }
@@ -209,21 +138,6 @@ pub fn Target::parse(text : StringView) -> Target raise GateError {
 }
 
 ///|
-/// Thresholds in the bundled catalog are trusted digit-only constants.
-fn below_minimum(version : Array[Int32], minimum : String?) -> Bool {
-  guard minimum is Some(raw) else { return true }
-  let parts = raw.split(".").collect()
-  for index in 0..<parts.length() {
-    let actual = version.get(index).unwrap_or(0)
-    let required = decimal_component(parts[index])
-    if actual != required {
-      return actual < required
-    }
-  }
-  false
-}
-
-///|
 fn witness(decl : Declaration) -> (String, String, String) {
   (decl.selector, decl.property, decl.value)
 }
@@ -233,6 +147,17 @@ fn witness(decl : Declaration) -> (String, String, String) {
 /// versions. When a baseline is supplied, consume exact declaration witnesses
 /// one by one to distinguish newly introduced matches from existing ones.
 pub fn check(
+  candidate : String,
+  targets : Array[Target],
+  baseline? : String,
+) -> Report raise GateError {
+  bundled.check(candidate, targets, baseline?)
+}
+
+///|
+/// Apply the same data snapshot to both sides of the comparison.
+pub fn Catalog::check(
+  self : Catalog,
   candidate : String,
   targets : Array[Target],
   baseline? : String,
@@ -255,7 +180,7 @@ pub fn check(
     for decl in declarations(css, "baseline") {
       // Comment replacement may spell a hex escape terminator. An untracked
       // token sequence must never excuse a covered declaration with that text.
-      if covered(decl).is_empty() {
+      if self.covered(decl).is_empty() {
         continue
       }
       let key = witness(decl)
@@ -266,7 +191,7 @@ pub fn check(
   let findings = []
   let mut count = 0
   for decl in current {
-    let features = covered(decl)
+    let features = self.covered(decl)
     guard !features.is_empty() else { continue }
     count += 1
     let key = witness(decl)
@@ -276,30 +201,33 @@ pub fn check(
     }
     for index, target in targets {
       for feature in features {
-        let minimum = match target.browser {
-          "chrome" => feature.chrome
-          "firefox" => feature.firefox
-          _ => feature.safari
+        let status = self.entries[feature].status(
+          target.browser,
+          versions[index],
+        )
+        let minimum = match status {
+          Supported(_) => continue
+          Requires(s) => s
+          Unavailable => "unavailable"
+          Unknown => raise InvalidTarget("Unknown browser " + target.browser)
         }
-        if below_minimum(versions[index], minimum) {
-          findings.push({
-            feature: feature.id,
-            target,
-            supported_since: minimum.unwrap_or("unavailable"),
-            selector: decl.selector,
-            property: decl.property,
-            value: decl.value,
-            line: decl.line,
-            column: decl.column,
-            new_in_candidate: remaining == 0,
-          })
-        }
+        findings.push({
+          feature,
+          target,
+          supported_since: minimum,
+          selector: decl.selector,
+          property: decl.property,
+          value: decl.value,
+          line: decl.line,
+          column: decl.column,
+          new_in_candidate: remaining == 0,
+        })
       }
     }
   }
   {
     schema: "mooncssgate/report-1",
-    dataset: "mdn/browser-compat-data@v7.3.0",
+    dataset: self.dataset,
     targets: targets.copy(),
     declarations: current.length(),
     covered_declarations: count,

@@ -1,5 +1,7 @@
 # Provenance
 
+The built-in catalog groups the records below by feature ID. The local override example is a synthetic release policy authored for this repository. Its Safari 16.1 requirement does not describe the browser's first implementation.
+
 The value reader uses the [CSS Syntax numeric token rules](https://www.w3.org/TR/css-syntax-3/#consume-a-numeric-token) and [component value model](https://www.w3.org/TR/css-syntax-3/#consume-a-component-value). Subgrid line patterns follow [CSS Grid Level 2](https://www.w3.org/TR/css-grid-2/#typedef-name-repeat).
 
 Identifier and escape handling follows [CSS Syntax Level 3](https://www.w3.org/TR/css-syntax-3/#consume-an-escaped-code-point). Invalid scalar escapes are rejected so that replacement characters cannot merge distinct baseline entries.

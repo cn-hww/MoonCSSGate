@@ -1,0 +1,4 @@
+# A sample release policy requiring a later Safari patch than the bundled data.
+dataset gallery-policy-v1
+# feature chrome firefox safari
+css.properties.grid-template-columns.subgrid 117 71 16.1
