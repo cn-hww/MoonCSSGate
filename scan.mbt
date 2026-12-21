@@ -118,8 +118,9 @@ fn Scanner::quoted(
 fn Scanner::selector_comment(
   self : Scanner,
   out : StringBuilder,
+  after_space : Bool,
 ) -> Unit raise GateError {
-  if out.is_empty() || is_space(self.input[self.index - 1]) {
+  if out.is_empty() || after_space {
     self.skip_space()
     return
   }
@@ -142,17 +143,6 @@ fn Scanner::selector_comment(
 ///|
 fn name_char(c : Char) -> Bool {
   ident_char(c) || c.to_int() >= 0x80
-}
-
-///|
-/// Only a complete url function name starts a URL token.
-fn Scanner::url_open(self : Scanner) -> Bool {
-  let i = self.index
-  i >= 3 &&
-  (self.input[i - 3] == 'u' || self.input[i - 3] == 'U') &&
-  (self.input[i - 2] == 'r' || self.input[i - 2] == 'R') &&
-  (self.input[i - 1] == 'l' || self.input[i - 1] == 'L') &&
-  (i == 3 || (!name_char(self.input[i - 4]) && self.input[i - 4] != '#'))
 }
 
 ///|
@@ -211,16 +201,35 @@ fn Scanner::component(
 ) -> String raise GateError {
   let out = StringBuilder()
   let closers : Array[Char] = []
+  let mut after_space = false
   while self.at() is Some(c) {
     if closers.is_empty() && stops.contains(c) {
       break
     }
     if self.comment_here() {
       if selector_context {
-        self.selector_comment(out)
+        self.selector_comment(out, after_space)
       } else {
         self.comment()
         out.write_char(' ')
+      }
+      continue
+    }
+    after_space = is_space(c)
+    if value_context && self.starts_name() {
+      let start = self.index
+      let name = self.name(fold=true)
+      out.write_string(String::from_array(self.input[start:self.index]))
+      if name == "url" &&
+        self.at() == Some('(') &&
+        (
+          start == 0 ||
+          (!name_char(self.input[start - 1]) && self.input[start - 1] != '#')
+        ) {
+        if closers.length() >= 64 {
+          self.reject("CSS nesting limit exceeded (64)")
+        }
+        ignore(self.raw_url(out))
       }
       continue
     }
@@ -229,17 +238,7 @@ fn Scanner::component(
         self.quoted(c, out)
         continue
       }
-      '(' => {
-        if value_context && self.url_open() {
-          if closers.length() >= 64 {
-            self.reject("CSS nesting limit exceeded (64)")
-          }
-          if self.raw_url(out) {
-            continue
-          }
-        }
-        closers.push(')')
-      }
+      '(' => closers.push(')')
       '[' => closers.push(']')
       ')' | ']' =>
         if closers.pop() != Some(c) {
@@ -247,7 +246,12 @@ fn Scanner::component(
         }
       '{' | '}' => self.reject("Unexpected brace inside a CSS component")
       '@' => self.reject("Unexpected at-rule inside a CSS component")
-      '\\' => self.reject("Escaped identifiers outside strings are outside v1")
+      '\\' => {
+        let start = self.index
+        ignore(self.escape())
+        out.write_string(String::from_array(self.input[start:self.index]))
+        continue
+      }
       _ => ()
     }
     if closers.length() > 64 {
@@ -258,12 +262,7 @@ fn Scanner::component(
   if !closers.is_empty() {
     self.reject("Unclosed parentheses or brackets")
   }
-  out.to_string().trim().to_owned()
-}
-
-///|
-fn property_char(c : Char) -> Bool {
-  (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_'
+  trim_component(out.to_string())
 }
 
 ///|
@@ -281,25 +280,8 @@ fn Scanner::declaration_block(
     }
     let line = self.line
     let column = self.column
-    let raw = self.component([':', ';', '{', '}'])
-    let custom = raw.has_prefix("--")
-    let property = if custom { raw } else { raw.to_lower() }
-    let valid = if custom {
-      property.length() > 2 && property.iter().all(name_char)
-    } else {
-      !property.is_empty() &&
-      property.iter().all(property_char) &&
-      !(property[0] >= '0' && property[0] <= '9')
-    }
-    guard valid && self.at() == Some(':') else {
-      raise InvalidCss(
-        self.label,
-        line,
-        column,
-        "Expected a property name followed by ':'",
-      )
-    }
-    ignore(self.take())
+    let property = self.property()
+    let custom = property.has_prefix("--")
     let stops = if custom { [';', '}'] } else { [';', '}', ':'] }
     let value = self.component(stops, value_context=true)
     if self.at() == Some(':') {
@@ -326,7 +308,7 @@ fn ident_start(c : Char) -> Bool {
 
 ///|
 fn ident_char(c : Char) -> Bool {
-  ident_start(c) || c == '-' || (c >= '0' && c <= '9')
+  ident_start(c) || c == '-' || decimal(c)
 }
 
 ///|
@@ -354,11 +336,7 @@ fn Scanner::group_header(self : Scanner) -> String? raise GateError {
   let line = self.line
   let column = self.column
   ignore(self.take())
-  let keyword = StringBuilder()
-  while self.at() is Some(c) && ident_char(c) {
-    keyword.write_char(self.take())
-  }
-  let name = keyword.to_string().to_lower()
+  let name = self.name(fold=true)
   guard name == "media" ||
     name == "layer" ||
     name == "supports" ||

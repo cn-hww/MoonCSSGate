@@ -443,7 +443,7 @@ test "unsupported structure and malformed input refuse without poisoning later c
     css in [
       "@import 'other.css';", "@scope (.a) { .b { aspect-ratio: 1; } }", ".a { .b { aspect-ratio: 1; } }",
       ".a { aspect-ratio: 1", ".a { background: url(\"open\"); /*", ".a { color: rgb(1, 2] }",
-      ".a { col\\6fr: red; }", ".a { color: red aspect-ratio: 1 }",
+      ".a { col\\\nr: red; }", ".a { color: red aspect-ratio: 1 }",
     ] {
     let attempted = attempt(css, [safari15])
     assert_true(
