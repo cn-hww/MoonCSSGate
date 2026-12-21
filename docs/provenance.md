@@ -1,5 +1,7 @@
 # Provenance
 
+The value reader uses the [CSS Syntax numeric token rules](https://www.w3.org/TR/css-syntax-3/#consume-a-numeric-token) and [component value model](https://www.w3.org/TR/css-syntax-3/#consume-a-component-value). Subgrid line patterns follow [CSS Grid Level 2](https://www.w3.org/TR/css-grid-2/#typedef-name-repeat).
+
 Identifier and escape handling follows [CSS Syntax Level 3](https://www.w3.org/TR/css-syntax-3/#consume-an-escaped-code-point). Invalid scalar escapes are rejected so that replacement characters cannot merge distinct baseline entries.
 
 The declaration scanner, gate, command, tests and sample stylesheets were written for this repository under MIT. The sample demonstrates the standard subgrid layout pattern described by [MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Grid_layout/Subgrid). It does not copy MDN page code.

@@ -24,6 +24,20 @@ assert_true(report.passes())
 
 `check(candidate, targets, baseline?)` returns a typed `Report` or raises `GateError`. `Report::passes()` applies the new-finding policy. The report can be encoded with `@json.to_json(report)` and decoded with `@json.from_json`.
 
+## Inspect one CSS value
+
+Use `parse_value` to inspect a declaration value before emitting CSS. Pass the value alone, without a terminating semicolon. The same reader drives keyword and subgrid checks in `check`.
+
+```moonbit
+let v = @gate.parse_value("clamp(1rem, 4vw, 60px) !important")
+assert_true(v.parts is [Call("clamp", [[Dimension("1", "rem")], _, _])])
+assert_true(v.important)
+```
+
+`CssValue.source` keeps the exact input. The parts omit comments and whitespace, decode identifier escapes, preserve number spelling, and group function arguments at their own comma depth. An empty fallback in `var(--gap,)` stays present. Only a final top-level `!important` sets the priority flag. This API checks structure, leaving property-specific validity and variable resolution to the caller.
+
+Grid checks recognize the explicit `subgrid` keyword, named lines and name repeats such as `subgrid [start] repeat(2, [item])`. A string, variable fallback or unrelated dimension containing similar text does not count as the keyword.
+
 ## Share browser targets with CI
 
 Commit a browser target file alongside your build configuration. Run the gate on your built CSS and point the baseline at the CSS from the last release. The example uses two stylesheets checked into this repository.

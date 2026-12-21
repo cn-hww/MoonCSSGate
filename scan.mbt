@@ -10,6 +10,7 @@ priv struct Declaration {
   selector : String
   property : String
   value : String
+  parts : Array[ValuePart]
   line : Int32
   column : Int32
 }
@@ -191,13 +192,12 @@ fn Scanner::raw_url(
 }
 
 ///|
-/// Read one selector or declaration component without treating quoted or
+/// Read one selector or group prelude without treating quoted or
 /// parenthesized separators as structural CSS delimiters.
 fn Scanner::component(
   self : Scanner,
   stops : Array[Char],
   selector_context~ : Bool = false,
-  value_context~ : Bool = false,
 ) -> String raise GateError {
   let out = StringBuilder()
   let closers : Array[Char] = []
@@ -216,23 +216,6 @@ fn Scanner::component(
       continue
     }
     after_space = is_space(c)
-    if value_context && self.starts_name() {
-      let start = self.index
-      let name = self.name(fold=true)
-      out.write_string(String::from_array(self.input[start:self.index]))
-      if name == "url" &&
-        self.at() == Some('(') &&
-        (
-          start == 0 ||
-          (!name_char(self.input[start - 1]) && self.input[start - 1] != '#')
-        ) {
-        if closers.length() >= 64 {
-          self.reject("CSS nesting limit exceeded (64)")
-        }
-        ignore(self.raw_url(out))
-      }
-      continue
-    }
     match c {
       '\'' | '"' => {
         self.quoted(c, out)
@@ -282,17 +265,14 @@ fn Scanner::declaration_block(
     let column = self.column
     let property = self.property()
     let custom = property.has_prefix("--")
-    let stops = if custom { [';', '}'] } else { [';', '}', ':'] }
-    let value = self.component(stops, value_context=true)
-    if self.at() == Some(':') {
-      self.reject(
-        "Unexpected ':' in declaration value; check for a missing semicolon",
-      )
-    }
+    let out = StringBuilder()
+    let parts = self.parts(out, 0, None, custom)
+    ignore(take_priority(parts))
+    let value = trim_component(out.to_string())
     guard !value.is_empty() || custom else {
       raise InvalidCss(self.label, line, column, "Expected a declaration value")
     }
-    result.push({ selector, property, value, line, column, })
+    result.push({ selector, property, value, parts, line, column, })
     if self.at() == Some(';') {
       ignore(self.take())
     }
@@ -451,10 +431,7 @@ fn Scanner::rules(
 }
 
 ///|
-fn declarations(
-  css : String,
-  label : String,
-) -> Array[Declaration] raise GateError {
+fn scanner(css : String, label : String) -> Scanner raise GateError {
   guard css.length() <= 1_000_000 else {
     raise InvalidCss(
       label, 1, 1, "Stylesheet exceeds 1,000,000 UTF-16 code units",
@@ -467,13 +444,15 @@ fn declarations(
     .replace_all(old="\r\n", new="\n")
     .replace_all(old="\r", new="\n")
     .replace_all(old="\u000C", new="\n")
-  let scan : Scanner = {
-    input: normalized.to_array(),
-    label,
-    index: 0,
-    line: 1,
-    column: 1,
-  }
+  { input: normalized.to_array(), label, index: 0, line: 1, column: 1, }
+}
+
+///|
+fn declarations(
+  css : String,
+  label : String,
+) -> Array[Declaration] raise GateError {
+  let scan = scanner(css, label)
   let result : Array[Declaration] = []
   scan.rules([], result)
   result

@@ -1,6 +1,9 @@
 ///|
-fn whitespace_features(property : String, value : String) -> Array[Feature] {
-  guard keyword_words(value) is [keyword] else { return [] }
+fn whitespace_features(
+  property : String,
+  words : Array[String],
+) -> Array[Feature] {
+  guard words is [keyword] else { return [] }
   let longhand = property == "white-space-collapse"
   let (chrome, firefox, safari) = match keyword {
     "break-spaces" if !longhand => (Some("76"), Some("69"), Some("13.1"))
@@ -12,7 +15,7 @@ fn whitespace_features(property : String, value : String) -> Array[Feature] {
   }
   [
     {
-      id: "css.properties." + property + "." + keyword.to_owned(),
+      id: "css.properties." + property + "." + keyword,
       chrome,
       firefox,
       safari,

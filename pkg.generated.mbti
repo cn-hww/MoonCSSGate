@@ -9,6 +9,8 @@ import {
 // Values
 pub fn check(String, Array[Target], baseline? : String) -> Report raise GateError
 
+pub fn parse_value(String) -> CssValue raise GateError
+
 // Errors
 #derive(@debug.Debug)
 pub suberror GateError {
@@ -17,6 +19,13 @@ pub suberror GateError {
 }
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct CssValue {
+  source : String
+  parts : Array[ValuePart]
+  important : Bool
+}
+
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct Finding {
   feature : String
@@ -47,6 +56,21 @@ pub(all) struct Target {
   version : String
 }
 pub fn Target::parse(StringView) -> Self raise GateError
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ValuePart {
+  Ident(String)
+  HashName(String)
+  Number(String)
+  Dimension(String, String)
+  Percentage(String)
+  Quoted(String)
+  Url(String)
+  Call(String, Array[Array[ValuePart]])
+  Group(Array[ValuePart])
+  Bracket(Array[ValuePart])
+  Delim(Char)
+}
 
 // Type aliases
 

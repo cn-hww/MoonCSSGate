@@ -106,11 +106,7 @@ fn Scanner::property(self : Scanner) -> String raise GateError {
   if name.has_prefix("--") {
     return name
   }
-  let folded = StringBuilder()
-  for c in name {
-    folded.write_char(c.to_ascii_lowercase())
-  }
-  folded.to_string()
+  ascii_lower(name)
 }
 
 ///|

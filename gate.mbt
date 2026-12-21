@@ -45,36 +45,17 @@ priv struct Feature {
 }
 
 ///|
-fn starts_keyword(value : String, keyword : String) -> Bool {
-  value.has_prefix(keyword) &&
-  (
-    value.length() == keyword.length() ||
-    is_space(value[keyword.length()].to_char().unwrap_or('\u0000')) ||
-    value[keyword.length()] == '[' ||
-    value[keyword.length()] == '!'
-  )
-}
-
-///|
-fn keyword_words(value : String) -> Array[StringView] {
-  let body = match value.split("!").collect() {
-    [body] => body
-    [body, suffix] if suffix.trim() == "important" => body
-    _ => return []
+fn keyword_words(parts : Array[ValuePart]) -> Array[String] {
+  let result = []
+  for part in parts {
+    guard part is Ident(name) else { return [] }
+    result.push(ascii_lower(name))
   }
-  body
-  .trim()
-  .to_owned()
-  .replace_all(old="\t", new=" ")
-  .replace_all(old="\n", new=" ")
-  .split(" ")
-  .filter(word => !word.is_empty())
-  .collect()
+  result
 }
 
 ///|
-fn container_features(value : String) -> Array[Feature] {
-  let words = keyword_words(value)
+fn container_features(words : Array[String]) -> Array[Feature] {
   let inline : Feature = {
     id: "css.properties.container-type.inline-size",
     chrome: Some("105"),
@@ -106,7 +87,7 @@ fn container_features(value : String) -> Array[Feature] {
 
 ///|
 fn covered(decl : Declaration) -> Array[Feature] {
-  let value = decl.value.to_lower()
+  let words = keyword_words(decl.parts)
   match decl.property {
     "aspect-ratio" =>
       [
@@ -117,17 +98,16 @@ fn covered(decl : Declaration) -> Array[Feature] {
           safari: Some("15"),
         },
       ]
-    "container-type" => container_features(value)
+    "container-type" => container_features(words)
     "overflow" | "overflow-x" | "overflow-y" =>
-      overflow_features(decl.property, value)
+      overflow_features(decl.property, words)
     "field-sizing" => {
-      guard keyword_words(value) is [keyword] &&
-        (keyword == "content" || keyword == "fixed") else {
+      guard words is [keyword] && (keyword == "content" || keyword == "fixed") else {
         return []
       }
       [
         {
-          id: "css.properties.field-sizing." + keyword.to_owned(),
+          id: "css.properties.field-sizing." + keyword,
           chrome: Some("123"),
           firefox: None,
           safari: Some("26.2"),
@@ -135,10 +115,10 @@ fn covered(decl : Declaration) -> Array[Feature] {
       ]
     }
     "white-space" | "white-space-collapse" =>
-      whitespace_features(decl.property, value)
+      whitespace_features(decl.property, words)
     "text-wrap" | "text-wrap-style" => {
       let longhand = decl.property == "text-wrap-style"
-      let feature = match keyword_words(value) {
+      let feature = match words {
         ["balance"] =>
           {
             id: "css.properties." + decl.property + ".balance",
@@ -157,9 +137,7 @@ fn covered(decl : Declaration) -> Array[Feature] {
       }
       [feature]
     }
-    "grid-template-columns" | "grid-template-rows" if starts_keyword(
-        value, "subgrid",
-      ) =>
+    "grid-template-columns" | "grid-template-rows" if is_subgrid(decl.parts) =>
       [
         {
           id: "css.properties." + decl.property + ".subgrid",
@@ -275,6 +253,11 @@ pub fn check(
   let previous : Map[(String, String, String), Int32] = Map([])
   if baseline is Some(css) {
     for decl in declarations(css, "baseline") {
+      // Comment replacement may spell a hex escape terminator. An untracked
+      // token sequence must never excuse a covered declaration with that text.
+      if covered(decl).is_empty() {
+        continue
+      }
       let key = witness(decl)
       previous[key] = previous.get(key).unwrap_or(0) + 1
     }

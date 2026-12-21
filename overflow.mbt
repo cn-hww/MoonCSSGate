@@ -1,5 +1,5 @@
 ///|
-fn overflow_keyword(word : StringView) -> Bool {
+fn overflow_keyword(word : String) -> Bool {
   match word {
     "visible" | "hidden" | "clip" | "scroll" | "auto" => true
     _ => false
@@ -9,14 +9,17 @@ fn overflow_keyword(word : StringView) -> Bool {
 ///|
 /// The syntax of the shorthand and the availability of clip have
 /// independent thresholds. Emit the syntax check first for each target.
-fn overflow_features(property : String, value : String) -> Array[Feature] {
+fn overflow_features(
+  property : String,
+  words : Array[String],
+) -> Array[Feature] {
   let clip : Feature = {
     id: "css.properties." + property + ".clip",
     chrome: Some("90"),
     firefox: Some("81"),
     safari: Some("16"),
   }
-  match keyword_words(value) {
+  match words {
     ["clip"] => [clip]
     [x, y] if property == "overflow" &&
       overflow_keyword(x) &&
