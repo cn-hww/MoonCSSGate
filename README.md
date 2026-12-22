@@ -84,6 +84,8 @@ Run `node _build/js/debug/build/cmd/check/check.js examples/fallback.css --analy
 
 ### Review changes against a baseline
 
+For compact JSON use `node _build/js/debug/build/cmd/check/check.js examples/current.css --summary --baseline examples/previous.css chrome:100`. This returns one retained and one resolved risk. The equivalent library call is `analysis.summary()`. Groups follow first observation by target and feature. Active risk count is introduced plus retained. Uncertain and fallback counts can overlap those risks. Excluded and resolved counts never block the build.
+
 Run `node _build/js/debug/build/cmd/check/check.js examples/current.css --analyze --baseline examples/previous.css chrome:100`. The headline retains its existing risk despite keyword case changes. The removed subgrid risk appears in `resolved` at its original location. No new risk means exit 0.
 
 Use `analysis.introduced()` and `analysis.retained()` to split active findings by `new_in_candidate`. Each baseline occurrence matches once, earliest first. Unmatched active baseline findings appear in `resolved` in source order. A changed declaration can produce both a removal and an introduction. Removal describes the comparison only and does not prove browser compatibility.
