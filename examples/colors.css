@@ -1,0 +1,3 @@
+.banner {
+  background: linear-gradient(to right, color-mix(in oklab, oklch(65% 0.2 240), white 15%), #fff);
+}

@@ -72,6 +72,14 @@ In MoonBit, use `Catalog::bundled().features()` for the sorted list of IDs. Load
 
 ## Coverage and limits
 
+### Color functions
+
+The reader checks `lab`, `lch`, `oklab`, `oklch`, `color`, `hwb`, `color-mix` and `light-dark`. A leading `from` in a supported relative color function (including `rgb` and `hsl`) selects its separate relative syntax threshold. Calls inside gradients, custom properties and variable fallbacks count as syntax present in the source. The checker does not evaluate colors, channels or which fallback will run. It ignores quoted text and URL payloads.
+
+Try `examples/colors.css safari:16`. The gradient uses `color-mix`, which requires Safari 16.2 in the pinned data. The nested `oklch` color already passes. Each distinct feature is reported once per declaration and target, in outer-to-inner order.
+
+### Declaration thresholds
+
 | Rule | Chrome | Firefox | Safari |
 |---|---:|---:|---:|
 | `grid-template-columns: subgrid` | 117 | 71 | 16 |

@@ -47,6 +47,16 @@ fn keyword_words(parts : Array[ValuePart]) -> Array[String] {
 
 ///|
 fn Catalog::covered(self : Catalog, decl : Declaration) -> Array[String] {
+  let ids = self.property_features(decl)
+  value_features(decl.parts, ids)
+  ids
+}
+
+///|
+fn Catalog::property_features(
+  self : Catalog,
+  decl : Declaration,
+) -> Array[String] {
   let base = "css.properties." + decl.property
   match decl.property {
     "aspect-ratio" => [base]

@@ -10,6 +10,8 @@ The declaration scanner, gate, command, tests and sample stylesheets were writte
 
 The threshold rows are manually selected from MDN browser-compat-data v7.3.0, licensed [CC0-1.0](https://github.com/mdn/browser-compat-data/blob/v7.3.0/LICENSE). The gate uses the unprefixed desktop Chrome, Firefox and Safari version-added records:
 
+- [Color functions and relative syntax](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/types/color.json)
+
 - [grid-template-columns.subgrid](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/grid-template-columns.json)
 - [grid-template-rows.subgrid](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/grid-template-rows.json)
 - [container-type inline-size, size and scroll-state](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/container-type.json)

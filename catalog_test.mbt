@@ -99,9 +99,16 @@ test "every bundled threshold row is reachable from CSS and the returned list is
   let catalog = @mooncssgate.Catalog::bundled()
   let ids = catalog.features()
   let targets = [@mooncssgate.Target::parse("chrome:1")]
-  assert_eq(ids.length(), 27)
+  assert_eq(ids.length(), 43)
   for feature in ids {
     let decl = match feature.split(".").collect() {
+      [_, "types", "color", name, "relative_syntax"] =>
+        "color:" + name.to_owned() + "(from red 0 0 0)"
+      [_, "types", "color", "color-mix"] =>
+        "color:color-mix(in srgb, red, blue)"
+      [_, "types", "color", "light-dark"] => "color:light-dark(red, blue)"
+      [_, "types", "color", "color"] => "color:color(srgb 1 0 0)"
+      [_, "types", "color", name] => "color:" + name.to_owned() + "(0 0 0)"
       [_, _, "aspect-ratio"] => "aspect-ratio:1"
       [_, _, "overflow", "multiple_keywords"] => "overflow:auto hidden"
       [_, _, property, value] => property.to_owned() + ":" + value.to_owned()
@@ -111,5 +118,5 @@ test "every bundled threshold row is reachable from CSS and the returned list is
     assert_eq(r.findings.map(f => f.feature), [feature])
   }
   ids.clear()
-  assert_eq(catalog.features().length(), 27)
+  assert_eq(catalog.features().length(), 43)
 }

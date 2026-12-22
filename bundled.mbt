@@ -8,13 +8,35 @@ fn load_bundled() -> Catalog raise CatalogError {
     firefox : String,
     safari : String,
   ) -> Unit raise CatalogError {
-    let id = "css.properties." + suffix
+    let id = if suffix.has_prefix("css.") {
+      suffix
+    } else {
+      "css.properties." + suffix
+    }
     if entries.contains(id) {
       raise InvalidCatalog(1, "Duplicate bundled rule " + id)
     }
     entries[id] = thresholds(chrome, firefox, safari, 1)
   }
   add("aspect-ratio", "88", "89", "15")
+  for name in ["lab", "lch", "color"] {
+    add("css.types.color." + name, "111", "113", "15")
+  }
+  for name in ["oklab", "oklch"] {
+    add("css.types.color." + name, "111", "113", "15.4")
+  }
+  add("css.types.color.color-mix", "111", "113", "16.2")
+  add("css.types.color.light-dark", "123", "120", "17.5")
+  add("css.types.color.hwb", "101", "96", "15")
+  for name in ["lab", "lch", "color", "oklab", "oklch", "rgb", "hsl", "hwb"] {
+    let chrome = match name {
+      "lab" | "lch" | "color" => "119"
+      "hsl" | "hwb" => "125"
+      _ => "122"
+    }
+    let safari = if name == "lab" || name == "oklab" { "16.4" } else { "18" }
+    add("css.types.color." + name + ".relative_syntax", chrome, "128", safari)
+  }
   for axis in ["columns", "rows"] {
     add("grid-template-" + axis + ".subgrid", "117", "71", "16")
   }
