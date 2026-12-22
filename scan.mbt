@@ -11,6 +11,7 @@ priv struct Declaration {
   property : String
   value : String
   parts : Array[ValuePart]
+  layout : LayoutContext
   line : Int32
   column : Int32
 }
@@ -254,6 +255,7 @@ fn Scanner::declaration_block(
   selector : String,
   result : Array[Declaration],
 ) -> Unit raise GateError {
+  let layout : LayoutContext = { mode: None, important: false, }
   self.skip_space()
   while self.at() != Some('}') {
     if self.at() == Some(';') {
@@ -267,12 +269,16 @@ fn Scanner::declaration_block(
     let custom = property.has_prefix("--")
     let out = StringBuilder()
     let parts = self.parts(out, 0, None, custom)
-    ignore(take_priority(parts))
+    let important = take_priority(parts)
+    if property == "display" && (important || !layout.important) {
+      layout.mode = display_mode(keyword_words(parts))
+      layout.important = important
+    }
     let value = trim_component(out.to_string())
     guard !value.is_empty() || custom else {
       raise InvalidCss(self.label, line, column, "Expected a declaration value")
     }
-    result.push({ selector, property, value, parts, line, column, })
+    result.push({ selector, property, value, parts, layout, line, column, })
     if self.at() == Some(';') {
       ignore(self.take())
     }

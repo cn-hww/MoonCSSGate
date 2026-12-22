@@ -11,6 +11,8 @@ The declaration scanner, gate, command, tests and sample stylesheets were writte
 The threshold rows are manually selected from MDN browser-compat-data v7.3.0, licensed [CC0-1.0](https://github.com/mdn/browser-compat-data/blob/v7.3.0/LICENSE). The gate uses the unprefixed desktop Chrome, Firefox and Safari version-added records:
 
 - [Color functions and relative syntax](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/types/color.json)
+- [Length units](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/types/length.json), [display](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/display.json), [gap](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/gap.json), [row-gap](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/row-gap.json) and [column-gap](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/column-gap.json). The Firefox 20 flex threshold covers initial syntax support. Multi-line flex support came later.
+- [Logical property records](https://github.com/mdn/browser-compat-data/tree/v7.3.0/css/properties) for the inline and block variants of margin, padding, inset and size. Each feature maps to the JSON file named after its CSS property.
 
 - [grid-template-columns.subgrid](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/grid-template-columns.json)
 - [grid-template-rows.subgrid](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/properties/grid-template-rows.json)

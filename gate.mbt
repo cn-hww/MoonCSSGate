@@ -59,7 +59,21 @@ fn Catalog::property_features(
 ) -> Array[String] {
   let base = "css.properties." + decl.property
   match decl.property {
-    "aspect-ratio" => [base]
+    "aspect-ratio"
+    | "margin-inline"
+    | "margin-block"
+    | "padding-inline"
+    | "padding-block"
+    | "inset-inline"
+    | "inset-block"
+    | "inline-size"
+    | "block-size" => [base]
+    "display" => display_features(keyword_words(decl.parts))
+    "gap" | "row-gap" | "column-gap" =>
+      match decl.layout.mode {
+        Some(mode) => [base + "." + mode + "_context"]
+        None => []
+      }
     "grid-template-columns" | "grid-template-rows" if is_subgrid(decl.parts) =>
       [base + ".subgrid"]
     "overflow" | "overflow-x" | "overflow-y" =>
@@ -148,8 +162,11 @@ pub fn Target::parse(text : StringView) -> Target raise GateError {
 }
 
 ///|
-fn witness(decl : Declaration) -> (String, String, String) {
-  (decl.selector, decl.property, decl.value)
+fn witness(
+  decl : Declaration,
+  feature : String,
+) -> (String, String, String, String) {
+  (decl.selector, decl.property, decl.value, feature)
 }
 
 ///|
@@ -185,16 +202,13 @@ pub fn Catalog::check(
     seen[key] = true
     versions.push(target.checked_version())
   }
-  let previous : Map[(String, String, String), Int32] = Map([])
+  let previous : Map[(String, String, String, String), Int32] = Map([])
   if baseline is Some(css) {
     for decl in declarations(css, "baseline") {
-      // Comment replacement may spell a hex escape terminator. An untracked
-      // token sequence must never excuse a covered declaration with that text.
-      if self.covered(decl).is_empty() {
-        continue
+      for feature in self.covered(decl) {
+        let key = witness(decl, feature)
+        previous[key] = previous.get(key).unwrap_or(0) + 1
       }
-      let key = witness(decl)
-      previous[key] = previous.get(key).unwrap_or(0) + 1
     }
   }
   let current = declarations(candidate, "candidate")
@@ -204,13 +218,16 @@ pub fn Catalog::check(
     let features = self.covered(decl)
     guard !features.is_empty() else { continue }
     count += 1
-    let key = witness(decl)
-    let remaining = previous.get(key).unwrap_or(0)
-    if remaining > 0 {
-      previous[key] = remaining - 1
-    }
+    let fresh = features.map(feature => {
+      let key = witness(decl, feature)
+      let remaining = previous.get(key).unwrap_or(0)
+      if remaining > 0 {
+        previous[key] = remaining - 1
+      }
+      remaining == 0
+    })
     for index, target in targets {
-      for feature in features {
+      for i, feature in features {
         let status = self.entries[feature].status(
           target.browser,
           versions[index],
@@ -230,7 +247,7 @@ pub fn Catalog::check(
           value: decl.value,
           line: decl.line,
           column: decl.column,
-          new_in_candidate: remaining == 0,
+          new_in_candidate: fresh[i],
         })
       }
     }

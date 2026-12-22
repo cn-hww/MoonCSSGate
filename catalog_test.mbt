@@ -99,9 +99,21 @@ test "every bundled threshold row is reachable from CSS and the returned list is
   let catalog = @mooncssgate.Catalog::bundled()
   let ids = catalog.features()
   let targets = [@mooncssgate.Target::parse("chrome:1")]
-  assert_eq(ids.length(), 43)
+  assert_eq(ids.length(), 77)
   for feature in ids {
     let decl = match feature.split(".").collect() {
+      [_, "types", "length", unit] =>
+        "width:10" +
+        (match unit {
+          "viewport_percentage_units_dynamic" => "dvh"
+          "viewport_percentage_units_large" => "lvb"
+          "viewport_percentage_units_small" => "svmin"
+          "container_query_length_units" => "cqi"
+          _ => unit.to_owned()
+        })
+      [_, _, "display", "multi-keyword_values"] => "display:inline grid"
+      [_, _, prop, "grid_context"] => "display:grid;" + prop.to_owned() + ":1px"
+      [_, _, prop, "flex_context"] => "display:flex;" + prop.to_owned() + ":1px"
       [_, "types", "color", name, "relative_syntax"] =>
         "color:" + name.to_owned() + "(from red 0 0 0)"
       [_, "types", "color", "color-mix"] =>
@@ -110,13 +122,14 @@ test "every bundled threshold row is reachable from CSS and the returned list is
       [_, "types", "color", "color"] => "color:color(srgb 1 0 0)"
       [_, "types", "color", name] => "color:" + name.to_owned() + "(0 0 0)"
       [_, _, "aspect-ratio"] => "aspect-ratio:1"
+      [_, "properties", prop] => prop.to_owned() + ":1px"
       [_, _, "overflow", "multiple_keywords"] => "overflow:auto hidden"
       [_, _, property, value] => property.to_owned() + ":" + value.to_owned()
       _ => fail("Unexpected rule ID")
     }
     let r = catalog.check(".x{" + decl + "}", targets)
-    assert_eq(r.findings.map(f => f.feature), [feature])
+    assert_eq(r.findings.filter(f => f.feature == feature).length(), 1)
   }
   ids.clear()
-  assert_eq(catalog.features().length(), 43)
+  assert_eq(catalog.features().length(), 77)
 }

@@ -78,6 +78,12 @@ The reader checks `lab`, `lch`, `oklab`, `oklch`, `color`, `hwb`, `color-mix` an
 
 Try `examples/colors.css safari:16`. The gradient uses `color-mix`, which requires Safari 16.2 in the pinned data. The nested `oklch` color already passes. Each distinct feature is reported once per declaration and target, in outer-to-inner order.
 
+### Layout and sizing
+
+Layout checks cover `display` values grid, inline-grid, flex, inline-flex and flow-root plus two-keyword outer/inner pairs. The display threshold describes the syntax alone. Within each rule the last highest-priority `display` determines whether `gap`, `row-gap` and `column-gap` receive Grid or Flex thresholds. A variable or a display in a separate rule cannot establish this context. Switching contexts can make an unchanged gap a new risk.
+
+The reader also checks `inline-size`, `block-size`, the inline/block shorthands of margin, padding and inset, dynamic/small/large viewport units, container units, `vi`, `vb`, `lh`, `rlh`, `ic`, `cap`, `rcap`, `rch`, `rex` and `ric`. Values in math functions and variable fallbacks are included. Run `examples/layout.css safari:14` to see the Flex gap, logical spacing and viewport unit findings. Safari 16 passes.
+
 ### Declaration thresholds
 
 | Rule | Chrome | Firefox | Safari |
@@ -130,6 +136,6 @@ The scanner recognizes comments, strings and balanced functions/brackets. It rej
 
 The report's one-based locations use Unicode scalar columns after CSS newline normalization. Input is capped at 1,000,000 UTF-16 units per stylesheet, nesting within components at 64, and the target list at 16. The CLI reads files in full before applying the decoded size limit. Versions have one to four components of one to five decimal digits each. The major version must be positive. Missing trailing components compare as zero. The report keeps the version spelling from the target and the threshold from the dataset.
 
-Baseline matching consumes occurrences one-to-one by scoped selector, case-normalized property and trimmed value. In selectors and query conditions, a comment by itself introduces no whitespace. For example, `.a/**/.b` matches a baseline of `.a.b`, while `.a /**/.b` matches `.a .b`. The scanner retains an empty `/**/` where removing a comment could join tokens. Quoted text stays literal. Declaration values use spaces for comments. Other formatting changes can still produce new findings. Reports follow candidate declaration order and then target order.
+Baseline matching consumes occurrences one-to-one by feature, scoped selector, case-normalized property and trimmed value. In selectors and query conditions, a comment by itself introduces no whitespace. For example, `.a/**/.b` matches a baseline of `.a.b`, while `.a /**/.b` matches `.a .b`. The scanner retains an empty `/**/` where removing a comment could join tokens. Quoted text stays literal. Declaration values use spaces for comments. Other formatting changes can still produce new findings. Reports follow candidate declaration order and then target order.
 
 The CI matrix executes the core on Wasm, Wasm-GC, JavaScript and native. The Node command above is the documented CI entry point. See [design](docs/design.md) and [data provenance](docs/provenance.md).

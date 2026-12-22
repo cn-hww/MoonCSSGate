@@ -54,6 +54,10 @@ fn color_feature(name : String, args : Array[Array[ValuePart]]) -> String? {
 fn value_features(parts : Array[ValuePart], ids : Array[String]) -> Unit {
   for part in parts {
     match part {
+      Dimension(_, unit) =>
+        if length_feature(ascii_lower(unit)) is Some(id) {
+          add_once(ids, id)
+        }
       Call(raw, args) => {
         let name = ascii_lower(raw)
         if name == "url" {

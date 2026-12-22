@@ -19,6 +19,40 @@ fn load_bundled() -> Catalog raise CatalogError {
     entries[id] = thresholds(chrome, firefox, safari, 1)
   }
   add("aspect-ratio", "88", "89", "15")
+  for name in ["grid", "inline-grid"] {
+    add("display." + name, "57", "52", "10.1")
+  }
+  for name in ["flex", "inline-flex"] {
+    add("display." + name, "29", "20", "9")
+  }
+  add("display.flow-root", "58", "53", "13")
+  add("display.multi-keyword_values", "115", "70", "15")
+  for prop in ["gap", "row-gap", "column-gap"] {
+    add(prop + ".flex_context", "84", "63", "14.1")
+    add(prop + ".grid_context", "66", "61", "12")
+  }
+  for axis in ["inline", "block"] {
+    add("margin-" + axis, "87", "66", "14.1")
+    add("padding-" + axis, "87", "66", "14.1")
+    add("inset-" + axis, "87", "63", "14.1")
+    add(axis + "-size", "57", "41", "12.1")
+  }
+  for
+    unit in [
+      "vi", "vb", "viewport_percentage_units_dynamic", "viewport_percentage_units_small",
+      "viewport_percentage_units_large",
+    ] {
+    add("css.types.length." + unit, "108", "101", "15.4")
+  }
+  add("css.types.length.container_query_length_units", "105", "110", "16")
+  add("css.types.length.lh", "109", "120", "16.4")
+  add("css.types.length.rlh", "111", "120", "16.4")
+  add("css.types.length.ic", "106", "97", "15.4")
+  add("css.types.length.cap", "118", "97", "17.2")
+  add("css.types.length.rcap", "118", "147", "17.2")
+  for unit in ["rch", "rex", "ric"] {
+    add("css.types.length." + unit, "111", "147", "17.2")
+  }
   for name in ["lab", "lch", "color"] {
     add("css.types.color." + name, "111", "113", "15")
   }
