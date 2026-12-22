@@ -1,0 +1,149 @@
+///|
+/// A second cursor shares the normalized source, not the rewritten selector.
+/// This keeps locations exact even when a removed comment spans several lines.
+fn Scanner::cursor(self : Scanner) -> Scanner {
+  {
+    input: self.input,
+    label: self.label,
+    index: self.index,
+    line: self.line,
+    column: self.column,
+  }
+}
+
+///|
+priv struct Pseudo {
+  name : String
+  line : Int32
+  column : Int32
+  mut feature : String?
+}
+
+///|
+fn pseudo_feature(
+  name : String,
+  call : Bool,
+  list : Bool,
+  filtered : Bool,
+) -> String? {
+  let suffix = match name {
+    "has" | "is" | "where" if call => name
+    "not" if call && list => "not.selector_list"
+    "nth-child" | "nth-last-child" if call && filtered => name + ".of_syntax"
+    "focus-within" | "focus-visible" | "user-valid" | "user-invalid" if !call =>
+      name
+    _ => return None
+  }
+  Some("css.selectors." + suffix)
+}
+
+///|
+/// The component scanner has already checked bracket pairing and depth.
+/// Track commas and 'of' only at the current functional pseudo's own depth.
+fn Scanner::pseudo_list(
+  self : Scanner,
+  hits : Array[Pseudo],
+) -> (Bool, Bool) raise GateError {
+  let mut list = false
+  let mut filtered = false
+  let mut attribute = 0
+  while self.at() is Some(c) {
+    if self.comment_here() {
+      self.comment()
+      continue
+    }
+    if c == '"' || c == '\'' {
+      self.quoted(c, StringBuilder())
+      continue
+    }
+    if c == '[' {
+      attribute += 1
+    }
+    if c == ']' {
+      attribute -= 1
+    }
+    if attribute > 0 {
+      if c == '\\' {
+        ignore(self.escape())
+      } else {
+        ignore(self.take())
+      }
+      continue
+    }
+    if c == '{' {
+      break
+    }
+    if c == ')' {
+      ignore(self.take())
+      break
+    }
+    if c == '(' {
+      ignore(self.take())
+      ignore(self.pseudo_list(hits))
+      continue
+    }
+    if c == ':' {
+      let line = self.line
+      let column = self.column
+      ignore(self.take())
+      while self.comment_here() {
+        self.comment()
+      }
+      if self.at() == Some(':') {
+        ignore(self.take())
+        continue
+      }
+      guard self.starts_name() else { continue }
+      let name = self.name(fold=true)
+      let hit : Pseudo = { name, line, column, feature: None, }
+      hits.push(hit)
+      if self.at() == Some('(') {
+        ignore(self.take())
+        let (comma, of_token) = self.pseudo_list(hits)
+        hit.feature = pseudo_feature(name, true, comma, of_token)
+      } else {
+        hit.feature = pseudo_feature(name, false, false, false)
+      }
+      continue
+    }
+    if c == ',' {
+      list = true
+    }
+    if self.starts_name() {
+      let i = self.index
+      let name = self.name(fold=true)
+      if name == "of" &&
+        i > 0 &&
+        is_space(self.input[i - 1]) &&
+        self.at() != Some('(') {
+        filtered = true
+      }
+    } else {
+      ignore(self.take())
+    }
+  }
+  (list, filtered)
+}
+
+///|
+fn Scanner::selector_features(
+  self : Scanner,
+  scoped : String,
+  result : Array[CheckSite],
+) -> Unit raise GateError {
+  let hits = []
+  ignore(self.pseudo_list(hits))
+  let seen = []
+  for hit in hits {
+    guard hit.feature is Some(id) && !seen.contains(id) else { continue }
+    seen.push(id)
+    result.push({
+      selector: scoped,
+      property: "@selector",
+      value: ":" + hit.name,
+      kind: Rule(id),
+      line: hit.line,
+      column: hit.column,
+    })
+  }
+}

@@ -6,12 +6,17 @@ pub suberror GateError {
 }
 
 ///|
-priv struct Declaration {
+priv enum SiteKind {
+  Property(Array[ValuePart], LayoutContext)
+  Rule(String)
+}
+
+///|
+priv struct CheckSite {
   selector : String
   property : String
   value : String
-  parts : Array[ValuePart]
-  layout : LayoutContext
+  kind : SiteKind
   line : Int32
   column : Int32
 }
@@ -253,7 +258,7 @@ fn Scanner::component(
 fn Scanner::declaration_block(
   self : Scanner,
   selector : String,
-  result : Array[Declaration],
+  result : Array[CheckSite],
 ) -> Unit raise GateError {
   let layout : LayoutContext = { mode: None, important: false, }
   self.skip_space()
@@ -278,7 +283,14 @@ fn Scanner::declaration_block(
     guard !value.is_empty() || custom else {
       raise InvalidCss(self.label, line, column, "Expected a declaration value")
     }
-    result.push({ selector, property, value, parts, layout, line, column, })
+    result.push({
+      selector,
+      property,
+      value,
+      kind: Property(parts, layout),
+      line,
+      column,
+    })
     if self.at() == Some(';') {
       ignore(self.take())
     }
@@ -393,7 +405,7 @@ fn Scanner::group_header(self : Scanner) -> String? raise GateError {
 fn Scanner::rules(
   self : Scanner,
   groups : Array[String],
-  result : Array[Declaration],
+  result : Array[CheckSite],
 ) -> Unit raise GateError {
   self.skip_space()
   while self.at() is Some(c) {
@@ -414,6 +426,7 @@ fn Scanner::rules(
         ignore(groups.pop())
       }
     } else {
+      let cursor = self.cursor()
       let selector = self.component(['{', ';', '}'], selector_context=true)
       if selector.is_empty() || self.at() != Some('{') {
         self.reject("Expected a selector followed by an opening brace")
@@ -427,6 +440,7 @@ fn Scanner::rules(
       } else {
         groups.join(" { ") + " { " + selector + " }".repeat(groups.length())
       }
+      cursor.selector_features(scoped, result)
       self.declaration_block(scoped, result)
     }
     self.skip_space()
@@ -454,12 +468,12 @@ fn scanner(css : String, label : String) -> Scanner raise GateError {
 }
 
 ///|
-fn declarations(
+fn check_sites(
   css : String,
   label : String,
-) -> Array[Declaration] raise GateError {
+) -> Array[CheckSite] raise GateError {
   let scan = scanner(css, label)
-  let result : Array[Declaration] = []
+  let result : Array[CheckSite] = []
   scan.rules([], result)
   result
 }

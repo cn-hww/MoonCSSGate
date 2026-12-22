@@ -19,6 +19,19 @@ fn load_bundled() -> Catalog raise CatalogError {
     entries[id] = thresholds(chrome, firefox, safari, 1)
   }
   add("aspect-ratio", "88", "89", "15")
+  add("css.selectors.has", "105", "121", "15.4")
+  for pseudo in ["is", "where"] {
+    add("css.selectors." + pseudo, "88", "78", "14")
+  }
+  add("css.selectors.not.selector_list", "88", "84", "9")
+  for pseudo in ["nth-child", "nth-last-child"] {
+    add("css.selectors." + pseudo + ".of_syntax", "111", "113", "9")
+  }
+  add("css.selectors.focus-visible", "86", "85", "15.4")
+  add("css.selectors.focus-within", "60", "52", "10.1")
+  for pseudo in ["user-valid", "user-invalid"] {
+    add("css.selectors." + pseudo, "119", "88", "16.5")
+  }
   for name in ["grid", "inline-grid"] {
     add("display." + name, "57", "52", "10.1")
   }

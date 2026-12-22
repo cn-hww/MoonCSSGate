@@ -46,19 +46,26 @@ fn keyword_words(parts : Array[ValuePart]) -> Array[String] {
 }
 
 ///|
-fn Catalog::covered(self : Catalog, decl : Declaration) -> Array[String] {
-  let ids = self.property_features(decl)
-  value_features(decl.parts, ids)
-  ids
+fn Catalog::covered(self : Catalog, site : CheckSite) -> Array[String] {
+  match site.kind {
+    Rule(id) => [id]
+    Property(parts, layout) => {
+      let ids = self.property_features(site.property, parts, layout)
+      value_features(parts, ids)
+      ids
+    }
+  }
 }
 
 ///|
 fn Catalog::property_features(
   self : Catalog,
-  decl : Declaration,
+  property : String,
+  parts : Array[ValuePart],
+  layout : LayoutContext,
 ) -> Array[String] {
-  let base = "css.properties." + decl.property
-  match decl.property {
+  let base = "css.properties." + property
+  match property {
     "aspect-ratio"
     | "margin-inline"
     | "margin-block"
@@ -68,23 +75,23 @@ fn Catalog::property_features(
     | "inset-block"
     | "inline-size"
     | "block-size" => [base]
-    "display" => display_features(keyword_words(decl.parts))
+    "display" => display_features(keyword_words(parts))
     "gap" | "row-gap" | "column-gap" =>
-      match decl.layout.mode {
+      match layout.mode {
         Some(mode) => [base + "." + mode + "_context"]
         None => []
       }
-    "grid-template-columns" | "grid-template-rows" if is_subgrid(decl.parts) =>
+    "grid-template-columns" | "grid-template-rows" if is_subgrid(parts) =>
       [base + ".subgrid"]
     "overflow" | "overflow-x" | "overflow-y" =>
-      overflow_features(decl.property, keyword_words(decl.parts))
+      overflow_features(property, keyword_words(parts))
     "container-type"
     | "field-sizing"
     | "white-space"
     | "white-space-collapse"
     | "text-wrap"
     | "text-wrap-style" =>
-      match keyword_words(decl.parts) {
+      match keyword_words(parts) {
         [keyword] => {
           let id = base + "." + keyword
           if self.entries.contains(id) {
@@ -93,7 +100,7 @@ fn Catalog::property_features(
             []
           }
         }
-        [size, "scroll-state"] | ["scroll-state", size] if decl.property ==
+        [size, "scroll-state"] | ["scroll-state", size] if property ==
           "container-type" &&
           (size == "size" || size == "inline-size") =>
           [base + "." + size, base + ".scroll-state"]
@@ -163,7 +170,7 @@ pub fn Target::parse(text : StringView) -> Target raise GateError {
 
 ///|
 fn witness(
-  decl : Declaration,
+  decl : CheckSite,
   feature : String,
 ) -> (String, String, String, String) {
   (decl.selector, decl.property, decl.value, feature)
@@ -204,20 +211,26 @@ pub fn Catalog::check(
   }
   let previous : Map[(String, String, String, String), Int32] = Map([])
   if baseline is Some(css) {
-    for decl in declarations(css, "baseline") {
+    for decl in check_sites(css, "baseline") {
       for feature in self.covered(decl) {
         let key = witness(decl, feature)
         previous[key] = previous.get(key).unwrap_or(0) + 1
       }
     }
   }
-  let current = declarations(candidate, "candidate")
+  let current = check_sites(candidate, "candidate")
   let findings = []
   let mut count = 0
+  let mut scanned = 0
   for decl in current {
     let features = self.covered(decl)
+    if decl.kind is Property(_, _) {
+      scanned += 1
+      if !features.is_empty() {
+        count += 1
+      }
+    }
     guard !features.is_empty() else { continue }
-    count += 1
     let fresh = features.map(feature => {
       let key = witness(decl, feature)
       let remaining = previous.get(key).unwrap_or(0)
@@ -256,7 +269,7 @@ pub fn Catalog::check(
     schema: "mooncssgate/report-1",
     dataset: self.dataset,
     targets: targets.copy(),
-    declarations: current.length(),
+    declarations: scanned,
     covered_declarations: count,
     findings,
   }

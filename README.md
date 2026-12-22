@@ -1,6 +1,6 @@
 # MoonCSSGate
 
-Check selected layout, form sizing and text wrapping features in shipped CSS against explicit desktop browser versions. Run the same gate on its own during initial adoption or compare a candidate build with a baseline to block newly introduced findings.
+Check selectors, layout, color, form sizing and text wrapping in shipped CSS against explicit desktop browser versions. Run the gate on its own or compare a candidate build with a baseline to block newly introduced findings.
 
 ## Quick start
 
@@ -71,6 +71,12 @@ Use UTF-8 with LF or CRLF and at most 65,536 decoded UTF-16 units. Blank lines a
 In MoonBit, use `Catalog::bundled().features()` for the sorted list of IDs. Load a policy with `Catalog::parse(text)`, run `catalog.check(css, targets)` or query `catalog.support(feature, target)`. Results distinguish `Supported(minimum)`, `Requires(minimum)`, `Unavailable` and `Unknown` (unrecognized feature). `catalog.to_text()` writes sorted overrides without comments. The bundled catalog serializes to its reserved header alone. Overrides are relative to the bundled data, so pin the module version alongside the policy.
 
 ## Coverage and limits
+
+### Selector checks
+
+The gate detects `:has()`, `:is()`, `:where()`, selector lists in `:not()`, filtered `:nth-child()` and `:nth-last-child()`, plus `:focus-visible`, `:focus-within`, `:user-valid` and `:user-invalid`. It checks nested pseudo-classes and selector lists syntactically, without evaluating forgiving list behavior or matching a DOM. A condition such as `@supports selector(...)` is outside these checks.
+
+Selector findings use `property: "@selector"`, the pseudo-class name in `value` and the first matching colon's location. Each feature counts once per rule and target. Only declarations contribute to the coverage counters. A rule can therefore block a build even when both counters are zero. Try `examples/selectors.css firefox:120` to see the `:has` finding, then Firefox 121 to pass.
 
 ### Color functions
 

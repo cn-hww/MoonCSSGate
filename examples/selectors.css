@@ -1,0 +1,3 @@
+.card:has(> :is(img, video)) .caption {
+  font-weight: 600;
+}
