@@ -48,3 +48,51 @@ test "selector occurrences match full scope once regardless of declaration edits
     @mooncssgate.check(css, [@mooncssgate.Target::parse("firefox:121")]).passes(),
   )
 }
+
+///|
+test "filtered child selectors recognize of after whitespace or comments" {
+  let chrome = @mooncssgate.Target::parse("chrome:100")
+  let supported = @mooncssgate.Target::parse("chrome:111")
+  for pseudo in ["nth-child", "nth-last-child"] {
+    for sep in [" ", " /**/", "/**/", "/**/ ", " /*a*//*b*/", "\r\n/*c*/"] {
+      let css = "li:" + pseudo + "(2n" + sep + "of .item){color:red}"
+      let r = @mooncssgate.check(css, [chrome, supported])
+      assert_false(r.passes(), msg=css)
+      assert_eq(r.findings.map(f => (f.feature, f.target, f.line, f.column)), [
+        ("css.selectors." + pseudo + ".of_syntax", chrome, 1, 3),
+      ])
+    }
+  }
+}
+
+///|
+test "filter detection stays inside the correct function and preserves locations" {
+  let t = @mooncssgate.Target::parse("chrome:100")
+  let css = "li:nth-child(odd /* of .ignored */)[title=' of ']:is(:nth-last-child(2n /*\n*/\\6f F .item)){}"
+  let r = @mooncssgate.check(css, [t])
+  assert_eq(r.findings.map(f => (f.value, f.line, f.column)), [
+    (":nth-last-child", 1, 54),
+  ])
+  assert_true(
+    @mooncssgate.check("li:nth-child(2n /*of .x*/){color:red}", [t]).passes(),
+  )
+}
+
+///|
+test "commented filters survive baseline matching and batch summaries" {
+  let t = @mooncssgate.Target::parse("chrome:100")
+  let c = @mooncssgate.Catalog::bundled()
+  let css = "li:nth-child(2n /**/of .item){color:red}"
+  let old = "li:nth-child(2n of .item){color:red}"
+  let batch = c.analyze_files(
+    [
+      { path: "a.css", candidate: css, baseline: Some(old), },
+      { path: "b.css", candidate: css, baseline: None, },
+    ],
+    [t],
+  )
+  assert_false(batch.passes())
+  assert_eq(batch.summary.total.retained, 1)
+  assert_eq(batch.summary.total.introduced, 1)
+  assert_eq(batch.summary.total.resolved, 0)
+}

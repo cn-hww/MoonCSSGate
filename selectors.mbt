@@ -48,11 +48,13 @@ fn Scanner::pseudo_list(
   let mut list = false
   let mut filtered = false
   let mut attribute = 0
-  while self.at() is Some(c) {
-    if self.comment_here() {
-      self.comment()
-      continue
-    }
+  while self.at() is Some(_) {
+    // A comment can separate two tokens without producing whitespace.
+    // Track the boundary here, before consuming the next identifier.
+    let start = self.index
+    self.skip_space()
+    let separated = self.index != start
+    guard self.at() is Some(c) else { break }
     if c == '"' || c == '\'' {
       self.quoted(c, StringBuilder())
       continue
@@ -111,12 +113,8 @@ fn Scanner::pseudo_list(
       list = true
     }
     if self.starts_name() {
-      let i = self.index
       let name = self.name(fold=true)
-      if name == "of" &&
-        i > 0 &&
-        is_space(self.input[i - 1]) &&
-        self.at() != Some('(') {
+      if name == "of" && separated && self.at() != Some('(') {
         filtered = true
       }
     } else {
