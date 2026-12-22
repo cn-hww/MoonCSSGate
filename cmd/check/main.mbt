@@ -26,7 +26,7 @@ fn arguments() -> Array[String] {
 }
 
 ///|
-let usage = "Usage: check (CANDIDATE.css | --files MANIFEST) [--analyze | --summary] [--baseline BASE.css] [--catalog FILE] (BROWSER:VERSION ... | --targets FILE)"
+let usage = "Usage: check (CANDIDATE.css | --files MANIFEST) [--analyze | --summary | --github] [--baseline BASE.css] [--catalog FILE] (BROWSER:VERSION ... | --targets FILE)"
 
 ///|
 fn read_catalog(path : String) -> @gate.Catalog raise CliError {
@@ -50,13 +50,15 @@ fn main {
     println("Exit status: 0 no new findings, 1 new findings, 2 input error.")
     return
   }
+  let batch = args.get(0) == Some("--files")
+  let mut start = if batch { 2 } else { 1 }
+  let github = args.get(start) == Some("--github")
+  let mut baseline_path = ""
   try {
     guard args.length() >= 2 else { raise CliError(usage) }
-    let batch = args[0] == "--files"
-    let mut start = if batch { 2 } else { 1 }
     guard args.length() > start else { raise CliError(usage) }
     let summary = args[start] == "--summary"
-    let detailed = args[start] == "--analyze" || summary
+    let detailed = args[start] == "--analyze" || summary || github
     if detailed {
       start += 1
     }
@@ -67,7 +69,8 @@ fn main {
         fail("--baseline needs a filename and at least one browser target")
       }
       start += 2
-      Some(read(args[start - 1]))
+      baseline_path = args[start - 1]
+      Some(if github { read_input(baseline_path) } else { read(baseline_path) })
     } else {
       None
     }
@@ -100,25 +103,31 @@ fn main {
     }
     if batch {
       let result = load_batch(args[1], catalog, targets)
-      let output = if summary {
-        @json.to_json(result.summary)
+      if github {
+        for file in result.files {
+          annotate(file.path, file.analysis.report)
+        }
+        print_totals(result.summary.total)
+      } else if summary {
+        println(@json.to_json(result.summary).stringify(indent=2))
       } else {
-        @json.to_json(result)
+        println(@json.to_json(result).stringify(indent=2))
       }
-      println(output.stringify(indent=2))
       if !result.passes() {
         finish(1)
       }
       return
     }
     let report = if detailed {
-      let analysis = catalog.analyze(read(args[0]), targets, baseline?)
-      let output = if summary {
-        @json.to_json(analysis.summary())
+      let analysis = catalog.analyze(read_input(args[0]), targets, baseline?)
+      if github {
+        annotate(args[0], analysis.report)
+        print_totals(analysis.summary().total)
+      } else if summary {
+        println(@json.to_json(analysis.summary()).stringify(indent=2))
       } else {
-        @json.to_json(analysis)
+        println(@json.to_json(analysis).stringify(indent=2))
       }
-      println(output.stringify(indent=2))
       analysis.report
     } else {
       let r = catalog.check(read(args[0]), targets, baseline?)
@@ -129,21 +138,22 @@ fn main {
       finish(1)
     }
   } catch {
-    CliError(message) => {
-      println(message)
-      finish(2)
-    }
-    @gate.InvalidTarget(message) => {
-      println("Invalid browser target: " + message)
-      finish(2)
-    }
+    CliError(message) => input_error(message, github)
+    @gate.InvalidTarget(message) =>
+      input_error("Invalid browser target: " + message, github)
     @gate.InvalidCss(side, line, column, message) => {
-      println("\{side}:\{line}:\{column}: \{message}")
-      finish(2)
+      let detail = "\{side}:\{line}:\{column}: \{message}"
+      if github {
+        let path = if side == "baseline" { baseline_path } else { args[0] }
+        let file = escape_command(path, property=true)
+        println(
+          "::error file=\{file},line=\{line},col=\{column}::\{escape_command(detail)}",
+        )
+        finish(2)
+      } else {
+        input_error(detail, false)
+      }
     }
-    error => {
-      println("\{Repr(error)}")
-      finish(2)
-    }
+    error => input_error("\{Repr(error)}", github)
   }
 }

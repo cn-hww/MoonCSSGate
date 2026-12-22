@@ -38,4 +38,6 @@ The feature query example and tests were authored for this project. The block st
 
 The container query example and tests follow the block structure in the [CSS Conditional Rules Level 5 editor’s draft](https://drafts.csswg.org/css-conditional-5/#container-rule).
 
+The annotation formatter follows the [GitHub Actions workflow command syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands). The formatter, regression tests and example manifest were written for this project under its MIT license. No external implementation or fixtures are bundled for this feature.
+
 Scanner regressions were written for this project using the rules for [CSS comments](https://www.w3.org/TR/css-syntax-3/#consume-comments), [descendant combinators](https://www.w3.org/TR/selectors-4/#descendant-combinators), [custom properties](https://www.w3.org/TR/css-variables-1/#defining-variables) and [URL tokens](https://www.w3.org/TR/css-syntax-3/#consume-url-token). The scanner implements the subset documented in the README.

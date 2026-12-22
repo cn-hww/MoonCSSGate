@@ -4,9 +4,17 @@ Check selectors, layout, color, form sizing and text wrapping in shipped CSS aga
 
 ## Quick start
 
+### GitHub Actions
+
+After the build, run `node _build/js/debug/build/cmd/check/check.js --files examples/styles.tsv --github chrome:100`. Use repository-relative paths for clickable annotations. The sample emits a notice for the existing headline risk and exits 0. Try `examples/fallback.css --github chrome:100` instead of the manifest arguments to emit a new error on line 3 and exit 1. Input errors exit 2. This mode uses detailed analysis and emits one annotation per active feature and target, followed by totals. Use JSON mode to retain all evidence as an artifact.
+
+### Multiple stylesheets
+
 To compare multiple files after building the CLI, run `node _build/js/debug/build/cmd/check/check.js --files examples/styles.tsv chrome:100`. Each UTF-8 manifest line contains a candidate path and optionally one tab followed by its baseline path. Paths are relative to the working directory or absolute. Use trusted manifests only. Empty lines and lines starting with `#` are ignored. Supply 1–128 unique candidate paths by exact spelling. Use `--summary` after the manifest for totals only.
 
 Batch mode always applies detailed analysis. Each file consumes only its own baseline and keeps its own line numbers. Moving a risk to a new file can fail the build. Errors abort the entire comparison with exit 2. Library callers supply decoded contents to `Catalog::analyze_files` and receive ordered files and a combined summary.
+
+### Single stylesheet
 
 Install MoonBit and Node.js. From the checkout, run:
 
@@ -180,7 +188,7 @@ Custom properties may use unescaped non-ASCII names and values with colons, such
 
 The scanner decodes simple escapes and one to six hex digits in property and at-rule names. For example, `.sm\:card { \67 rid-template-columns: subgrid }` identifies the grid property while preserving the selector spelling for baseline comparisons. Locations count source characters, including any space or newline consumed by a hex escape. Invalid scalar escapes and dangling backslashes in identifiers produce a diagnostic. Use quoted URLs for paths containing escapes.
 
-The scanner recognizes comments, strings and balanced functions/brackets. It rejects anonymous layers, other at-rules such as `@import`, brace-valued declarations and malformed structure. Full CSS grammar, browser support for the group rule itself, condition evaluation, cascade, fallback, runtime variables, mobile browsers and vendor-specific syntax are outside the analysis scope. Coverage counts give the number of checked declarations and the total scanned. A pass covers only the listed checks.
+The scanner recognizes comments, strings and balanced functions/brackets. It rejects anonymous layers, other at-rules such as `@import`, brace-valued declarations and malformed structure. Full CSS grammar, browser support for the group rule itself, general condition evaluation, cascade simulation, runtime variables, mobile browsers and vendor-specific syntax are outside the analysis scope. Detailed modes infer a subset of feature queries and report local fallback evidence. Coverage counts give the number of checked declarations and the total scanned. A pass covers only the listed checks.
 
 The report's one-based locations use Unicode scalar columns after CSS newline normalization. Input is capped at 1,000,000 UTF-16 units per stylesheet, nesting within components at 64, and the target list at 16. The CLI reads files in full before applying the decoded size limit. Versions have one to four components of one to five decimal digits each. The major version must be positive. Missing trailing components compare as zero. The report keeps the version spelling from the target and the threshold from the dataset.
 
