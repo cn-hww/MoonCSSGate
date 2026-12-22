@@ -13,6 +13,12 @@ pub fn parse_value(String) -> CssValue raise GateError
 
 // Errors
 #derive(@debug.Debug)
+pub suberror BatchError {
+  InvalidBatch(String)
+  FileError(String, GateError)
+}
+
+#derive(@debug.Debug)
 pub suberror CatalogError {
   InvalidCatalog(Int32, String)
 }
@@ -36,11 +42,19 @@ pub fn Analysis::introduced(Self) -> Array[Finding]
 pub fn Analysis::retained(Self) -> Array[Finding]
 pub fn Analysis::summary(Self) -> RiskSummary
 
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Batch {
+  files : Array[FileAnalysis]
+  summary : RiskSummary
+}
+pub fn Batch::passes(Self) -> Bool
+
 pub struct Catalog {
   dataset : String
   // private fields
 }
 pub fn Catalog::analyze(Self, String, Array[Target], baseline? : String) -> Analysis raise GateError
+pub fn Catalog::analyze_files(Self, Array[Stylesheet], Array[Target]) -> Batch raise BatchError
 pub fn Catalog::bundled() -> Self
 pub fn Catalog::check(Self, String, Array[Target], baseline? : String) -> Report raise GateError
 pub fn Catalog::features(Self) -> Array[String]
@@ -61,6 +75,12 @@ pub(all) struct Fallback {
   line : Int32
   column : Int32
   value : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct FileAnalysis {
+  path : String
+  analysis : Analysis
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
@@ -112,6 +132,12 @@ pub(all) struct RiskSummary {
   covered_declarations : Int32
   total : RiskCounts
   groups : Array[RiskGroup]
+}
+
+pub(all) struct Stylesheet {
+  path : String
+  candidate : String
+  baseline : String?
 }
 
 #derive(Eq, @debug.Debug)

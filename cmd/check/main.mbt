@@ -26,7 +26,7 @@ fn arguments() -> Array[String] {
 }
 
 ///|
-let usage = "Usage: check CANDIDATE.css [--analyze | --summary] [--baseline BASE.css] [--catalog FILE] (BROWSER:VERSION ... | --targets FILE)"
+let usage = "Usage: check (CANDIDATE.css | --files MANIFEST) [--analyze | --summary] [--baseline BASE.css] [--catalog FILE] (BROWSER:VERSION ... | --targets FILE)"
 
 ///|
 fn read_catalog(path : String) -> @gate.Catalog raise CliError {
@@ -52,11 +52,17 @@ fn main {
   }
   try {
     guard args.length() >= 2 else { raise CliError(usage) }
-    let summary = args[1] == "--summary"
-    let detailed = args[1] == "--analyze" || summary
-    let mut start = if detailed { 2 } else { 1 }
+    let batch = args[0] == "--files"
+    let mut start = if batch { 2 } else { 1 }
+    guard args.length() > start else { raise CliError(usage) }
+    let summary = args[start] == "--summary"
+    let detailed = args[start] == "--analyze" || summary
+    if detailed {
+      start += 1
+    }
     guard args.length() > start else { raise CliError(usage) }
     let baseline = if args[start] == "--baseline" {
+      guard !batch else { raise CliError("Specify baselines in the manifest") }
       guard args.length() >= start + 3 else {
         fail("--baseline needs a filename and at least one browser target")
       }
@@ -91,6 +97,19 @@ fn main {
       parse_target_file(path, contents)
     } else {
       args[start:].map(arg => parse_target(arg[:], "Command line"))
+    }
+    if batch {
+      let result = load_batch(args[1], catalog, targets)
+      let output = if summary {
+        @json.to_json(result.summary)
+      } else {
+        @json.to_json(result)
+      }
+      println(output.stringify(indent=2))
+      if !result.passes() {
+        finish(1)
+      }
+      return
     }
     let report = if detailed {
       let analysis = catalog.analyze(read(args[0]), targets, baseline?)
