@@ -4,6 +4,7 @@ pub(all) struct Analysis {
   report : Report
   excluded : Array[Finding]
   uncertain : Array[Finding]
+  fallbacks : Array[Fallback]
 }
 
 ///|

@@ -49,7 +49,7 @@ fn keyword_words(parts : Array[ValuePart]) -> Array[String] {
 fn Catalog::covered(self : Catalog, site : CheckSite) -> Array[String] {
   match site.kind {
     Rule(id) => [id]
-    Property(parts, layout) => {
+    Property(parts, layout, _) => {
       let ids = self.property_features(site.property, parts, layout)
       value_features(parts, ids)
       ids
@@ -253,16 +253,21 @@ fn Catalog::run(
   let findings = []
   let excluded = []
   let uncertain = []
+  let fallbacks = []
+  let earlier = Map([])
   let cache = Map([])
   let mut count = 0
   let mut scanned = 0
   for decl in current {
     let features = self.covered(decl)
-    if decl.kind is Property(_, _) {
+    if decl.kind is Property(_, _, _) {
       scanned += 1
       if !features.is_empty() {
         count += 1
       }
+    }
+    if detailed {
+      self.remember_fallback(decl, features, targets, versions, earlier)
     }
     guard !features.is_empty() else { continue }
     let fresh = features.map(feature => {
@@ -314,6 +319,18 @@ fn Catalog::run(
             uncertain.push(finding)
           }
           findings.push(finding)
+          if detailed &&
+            decl.kind is Property(_, layout, important) &&
+            earlier.get((layout.block, decl.property, index)) is Some(prior) &&
+            prior.important == important &&
+            prior.line <= decl.line {
+            fallbacks.push({
+              finding,
+              line: prior.line,
+              column: prior.column,
+              value: prior.value,
+            })
+          }
         }
       }
     }
@@ -326,5 +343,5 @@ fn Catalog::run(
     covered_declarations: count,
     findings,
   }
-  { report, excluded, uncertain, }
+  { report, excluded, uncertain, fallbacks, }
 }

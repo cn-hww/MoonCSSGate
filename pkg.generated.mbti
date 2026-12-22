@@ -29,6 +29,7 @@ pub(all) struct Analysis {
   report : Report
   excluded : Array[Finding]
   uncertain : Array[Finding]
+  fallbacks : Array[Fallback]
 }
 
 pub struct Catalog {
@@ -48,6 +49,14 @@ pub(all) struct CssValue {
   source : String
   parts : Array[ValuePart]
   important : Bool
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Fallback {
+  finding : Finding
+  line : Int32
+  column : Int32
+  value : String
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)

@@ -7,7 +7,7 @@ pub suberror GateError {
 
 ///|
 priv enum SiteKind {
-  Property(Array[ValuePart], LayoutContext)
+  Property(Array[ValuePart], LayoutContext, Bool)
   Rule(String)
 }
 
@@ -263,7 +263,11 @@ fn Scanner::declaration_block(
   selector : String,
   result : Array[CheckSite],
 ) -> Unit raise GateError {
-  let layout : LayoutContext = { mode: None, important: false, }
+  let layout : LayoutContext = {
+    block: self.index,
+    mode: None,
+    important: false,
+  }
   let guards = guard_path(path)
   self.skip_space()
   while self.at() != Some('}') {
@@ -324,7 +328,7 @@ fn Scanner::declaration_block(
       selector,
       property,
       value,
-      kind: Property(parts, layout),
+      kind: Property(parts, layout, important),
       guards,
       line,
       column,

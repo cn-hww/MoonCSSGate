@@ -2,6 +2,7 @@
 /// Declarations in one block share the last display value of highest
 /// priority. No display is inferred across rules or from a variable.
 priv struct LayoutContext {
+  block : Int32
   mut mode : String?
   mut important : Bool
 }

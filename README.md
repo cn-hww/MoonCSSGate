@@ -78,6 +78,12 @@ Place `--analyze` immediately after the candidate filename or use `Catalog::anal
 
 Run `node _build/js/debug/build/cmd/check/check.js examples/guard.css --analyze safari:15.6`. The subgrid query is false and the command exits 0. Omit the flag to see the unconditional finding and exit 1. Conditions use bundled syntax thresholds even with local release policies. The evaluator handles exact catalogued keyword pairs, parentheses, not, and, or and nested groups. Other operands such as selector queries remain unknown.
 
+### Fallback evidence
+
+Run `node _build/js/debug/build/cmd/check/check.js examples/fallback.css --analyze chrome:100`. The report links the unsupported color to the earlier hex value on line 2. The exit code remains 1. A fallback is evidence for review and never clears a finding.
+
+The reader considers earlier declarations of the same property in the same block with matching importance. It recognizes selected basic color literals, single display keywords and overflow keywords. It checks tracked thresholds per target. It does not infer fallback safety across selectors, through variables or from shorthand expansion.
+
 ### Selector checks
 
 The gate detects `:has()`, `:is()`, `:where()`, selector lists in `:not()`, filtered `:nth-child()` and `:nth-last-child()`, plus `:focus-visible`, `:focus-within`, `:user-valid` and `:user-invalid`. It checks nested pseudo-classes and selector lists syntactically, without evaluating forgiving list behavior or matching a DOM. A condition such as `@supports selector(...)` is outside these checks.
