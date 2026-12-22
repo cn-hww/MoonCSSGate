@@ -28,6 +28,7 @@ priv struct Scanner {
   mut index : Int32
   mut line : Int32
   mut column : Int32
+  mut scope_units : Int32
 }
 
 ///|
@@ -257,6 +258,7 @@ fn Scanner::component(
 ///|
 fn Scanner::declaration_block(
   self : Scanner,
+  path : Array[String],
   selector : String,
   result : Array[CheckSite],
 ) -> Unit raise GateError {
@@ -270,6 +272,31 @@ fn Scanner::declaration_block(
     }
     let line = self.line
     let column = self.column
+    if self.at() == Some('@') {
+      guard self.group_header() is Some(header) else {
+        raise InvalidCss(
+          self.label,
+          line,
+          column,
+          "Expected a nested group block",
+        )
+      }
+      if path.length() > 32 {
+        self.reject("CSS nesting path exceeds 32 ancestors")
+      }
+      path.push(header)
+      let scoped = self.scoped_selector(path)
+      record_nesting(scoped, header, false, line, column, result)
+      self.declaration_block(path, scoped, result)
+      ignore(path.pop())
+      self.skip_space()
+      continue
+    }
+    if self.nested_ahead() {
+      self.style_rule(path, true, result)
+      self.skip_space()
+      continue
+    }
     let property = self.property()
     let custom = property.has_prefix("--")
     let out = StringBuilder()
@@ -426,22 +453,7 @@ fn Scanner::rules(
         ignore(groups.pop())
       }
     } else {
-      let cursor = self.cursor()
-      let selector = self.component(['{', ';', '}'], selector_context=true)
-      if selector.is_empty() || self.at() != Some('{') {
-        self.reject("Expected a selector followed by an opening brace")
-      }
-      ignore(self.take())
-      // Keep the existing selector string for top-level rules. A scoped
-      // witness cannot collide with a top-level selector, which cannot start
-      // with an at-keyword in this grammar.
-      let scoped = if groups.is_empty() {
-        selector
-      } else {
-        groups.join(" { ") + " { " + selector + " }".repeat(groups.length())
-      }
-      cursor.selector_features(scoped, result)
-      self.declaration_block(scoped, result)
+      self.style_rule(groups, false, result)
     }
     self.skip_space()
   }
@@ -464,7 +476,14 @@ fn scanner(css : String, label : String) -> Scanner raise GateError {
     .replace_all(old="\r\n", new="\n")
     .replace_all(old="\r", new="\n")
     .replace_all(old="\u000C", new="\n")
-  { input: normalized.to_array(), label, index: 0, line: 1, column: 1, }
+  {
+    input: normalized.to_array(),
+    label,
+    index: 0,
+    line: 1,
+    column: 1,
+    scope_units: 0,
+  }
 }
 
 ///|

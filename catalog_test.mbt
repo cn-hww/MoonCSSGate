@@ -99,8 +99,19 @@ test "every bundled threshold row is reachable from CSS and the returned list is
   let catalog = @mooncssgate.Catalog::bundled()
   let ids = catalog.features()
   let targets = [@mooncssgate.Target::parse("chrome:1")]
-  assert_eq(ids.length(), 87)
+  assert_eq(ids.length(), 89)
   for feature in ids {
+    if feature.has_prefix("css.selectors.nesting") {
+      let css = if feature == "css.selectors.nesting" {
+        ".x{a{}}"
+      } else {
+        ".x{&:hover{}}"
+      }
+      assert_eq(catalog.check(css, targets).findings.map(f => f.feature), [
+        feature,
+      ])
+      continue
+    }
     if feature.split(".").collect() is ["css", "selectors", pseudo, ..] {
       let arg = match pseudo {
         "has" | "where" | "is" => "(.x)"
@@ -142,5 +153,5 @@ test "every bundled threshold row is reachable from CSS and the returned list is
     assert_eq(r.findings.filter(f => f.feature == feature).length(), 1)
   }
   ids.clear()
-  assert_eq(catalog.features().length(), 87)
+  assert_eq(catalog.features().length(), 89)
 }

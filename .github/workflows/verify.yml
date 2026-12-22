@@ -64,6 +64,7 @@ jobs:
       - run: node _build/js/debug/build/cmd/check/check.js examples/colors.css safari:16.2 chrome:111 firefox:113
       - run: node _build/js/debug/build/cmd/check/check.js examples/layout.css safari:16 chrome:108 firefox:110
       - run: node _build/js/debug/build/cmd/check/check.js examples/selectors.css firefox:121 safari:15.4 chrome:105
+      - run: node _build/js/debug/build/cmd/check/check.js examples/nesting.css chrome:120 firefox:121 safari:17.2
       - run: node _build/js/debug/build/cmd/check/check.js examples/overflow.css safari:16 chrome:90 firefox:81
       - run: node _build/js/debug/build/cmd/check/check.js examples/escaped.css --baseline examples/base.css --catalog examples/thresholds.txt safari:16.1 chrome:117
       - run: node _build/js/debug/build/cmd/check/check.js examples/container-query.css safari:17.5 chrome:114

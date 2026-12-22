@@ -21,4 +21,6 @@ For Safari 15.6, the `.card` rule in [candidate.css](../examples/candidate.css) 
 
 Each matching declaration in the baseline accounts for one occurrence in the candidate. If the candidate repeats the same rule twice and the baseline contains it once, the second occurrence blocks the build.
 
+Checks use the feature ID as part of the baseline key. A switch from Grid to Flex can change the gap requirement while a length unit in that same declaration remains unchanged. Selector and nesting findings use the reserved property labels `@selector` and `@nesting` and consume their own occurrences. Their keys include the full rule path, independent of declarations inside the block. Report coverage counters measure declarations only.
+
 Evaluating `@supports` guards remains planned. The current scanner includes declarations inside those blocks regardless of the condition.

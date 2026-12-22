@@ -20,6 +20,8 @@ fn load_bundled() -> Catalog raise CatalogError {
   }
   add("aspect-ratio", "88", "89", "15")
   add("css.selectors.has", "105", "121", "15.4")
+  add("css.selectors.nesting.basic", "112", "117", "16.5")
+  add("css.selectors.nesting", "120", "117", "17.2")
   for pseudo in ["is", "where"] {
     add("css.selectors." + pseudo, "88", "78", "14")
   }

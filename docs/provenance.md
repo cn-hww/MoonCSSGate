@@ -1,5 +1,7 @@
 # Provenance
 
+Native nesting follows [CSS Nesting Level 1](https://www.w3.org/TR/css-nesting-1/). The [nesting support record](https://github.com/mdn/browser-compat-data/blob/v7.3.0/css/selectors/nesting.json) distinguishes early support from type-first rule support in Chrome and Safari. The local ID `css.selectors.nesting.basic` uses the earlier thresholds for other nested headers. Firefox has the same threshold for both.
+
 The built-in catalog groups the records below by feature ID. The local override example is a synthetic release policy authored for this repository. Its Safari 16.1 requirement does not describe the browser's first implementation.
 
 The value reader uses the [CSS Syntax numeric token rules](https://www.w3.org/TR/css-syntax-3/#consume-a-numeric-token) and [component value model](https://www.w3.org/TR/css-syntax-3/#consume-a-component-value). Subgrid line patterns follow [CSS Grid Level 2](https://www.w3.org/TR/css-grid-2/#typedef-name-repeat).

@@ -1,0 +1,12 @@
+.card, .panel {
+  display: grid;
+  &:has(img) {
+    gap: 1rem;
+  }
+  a:hover {
+    color: oklch(56% 0.16 260);
+  }
+  @media (width > 48rem) {
+    .summary { padding-inline: 2cqi; }
+  }
+}

@@ -78,6 +78,22 @@ The gate detects `:has()`, `:is()`, `:where()`, selector lists in `:not()`, filt
 
 Selector findings use `property: "@selector"`, the pseudo-class name in `value` and the first matching colon's location. Each feature counts once per rule and target. Only declarations contribute to the coverage counters. A rule can therefore block a build even when both counters are zero. Try `examples/selectors.css firefox:120` to see the `:has` finding, then Firefox 121 to pass.
 
+### Native CSS nesting
+
+Nested rules keep the full parent path, including groups, without expanding selector lists. The scanner accepts `&`, leading combinators, implicit descendants, type-first selectors and supported group blocks within style rules. Each nested block emits a separate compatibility check with `property: "@nesting"`. Its location points to the nested header. The child selector and its declarations can produce additional findings.
+
+| Nested syntax | Catalog ID | Chrome | Firefox | Safari |
+|---|---|---:|---:|---:|
+| `&:hover`, `.child`, `> a`, nested group | `css.selectors.nesting.basic` | 112 | 117 | 16.5 |
+| Type-first rule such as `a:hover` | `css.selectors.nesting` | 120 | 117 | 17.2 |
+
+```sh
+node _build/js/debug/build/cmd/check/check.js examples/nesting.css chrome:119
+node _build/js/debug/build/cmd/check/check.js examples/nesting.css chrome:120
+```
+
+Chrome 119 gets one finding for the type-first rule on line 6. Chrome 120 passes. The scanner keeps the original nesting structure for baseline comparisons. It does not compute specificity or model the cascade of interleaved declarations. Group and style ancestors share a limit of 32. The sum of scoped selector lengths across blocks is limited to 8,000,000 UTF-16 units per stylesheet.
+
 ### Color functions
 
 The reader checks `lab`, `lch`, `oklab`, `oklch`, `color`, `hwb`, `color-mix` and `light-dark`. A leading `from` in a supported relative color function (including `rgb` and `hsl`) selects its separate relative syntax threshold. Calls inside gradients, custom properties and variable fallbacks count as syntax present in the source. The checker does not evaluate colors, channels or which fallback will run. It ignores quoted text and URL payloads.
@@ -114,7 +130,7 @@ The reader also checks `inline-size`, `block-size`, the inline/block shorthands 
 
 The two-keyword `overflow` check accepts pairs drawn from `visible`, `hidden`, `clip`, `scroll` and `auto`. Run the Node command with `examples/overflow.css safari:13 safari:15.6 safari:16`. Line 3 counts once toward coverage. Safari 13 gets two findings for the pair syntax and `clip`, Safari 15.6 gets only the `clip` finding, and Safari 16 passes both. The fallback on line 2 does not suppress findings.
 
-Try a textarea that grows with its contents. The following command exits 1 and reports line 6 for Safari. Change `safari:26.1` to `safari:26.2` to pass. Only the explicit sizing keyword is checked in this example.
+Try a textarea that grows with its contents. The following command exits 1 and reports line 6 for Safari. Change `safari:26.1` to `safari:26.2` to pass. The line-height units in the same example pass on both targets.
 
 ```sh
 node _build/js/debug/build/cmd/check/check.js examples/composer.css safari:26.1 chrome:123
@@ -138,10 +154,10 @@ Custom properties may use unescaped non-ASCII names and values with colons, such
 
 The scanner decodes simple escapes and one to six hex digits in property and at-rule names. For example, `.sm\:card { \67 rid-template-columns: subgrid }` identifies the grid property while preserving the selector spelling for baseline comparisons. Locations count source characters, including any space or newline consumed by a hex escape. Invalid scalar escapes and dangling backslashes in identifiers produce a diagnostic. Use quoted URLs for paths containing escapes.
 
-The scanner recognizes comments, strings and balanced functions/brackets. It rejects anonymous layers, other at-rules such as `@import`, selector nesting inside declaration blocks, brace-valued declarations and malformed structure. Full CSS grammar, browser support for the group rule itself, condition evaluation, cascade, fallback, runtime variables, mobile browsers and vendor-specific syntax are outside the analysis scope. Coverage counts give the number of checked declarations and the total scanned. A pass covers only the listed checks.
+The scanner recognizes comments, strings and balanced functions/brackets. It rejects anonymous layers, other at-rules such as `@import`, brace-valued declarations and malformed structure. Full CSS grammar, browser support for the group rule itself, condition evaluation, cascade, fallback, runtime variables, mobile browsers and vendor-specific syntax are outside the analysis scope. Coverage counts give the number of checked declarations and the total scanned. A pass covers only the listed checks.
 
 The report's one-based locations use Unicode scalar columns after CSS newline normalization. Input is capped at 1,000,000 UTF-16 units per stylesheet, nesting within components at 64, and the target list at 16. The CLI reads files in full before applying the decoded size limit. Versions have one to four components of one to five decimal digits each. The major version must be positive. Missing trailing components compare as zero. The report keeps the version spelling from the target and the threshold from the dataset.
 
-Baseline matching consumes occurrences one-to-one by feature, scoped selector, case-normalized property and trimmed value. In selectors and query conditions, a comment by itself introduces no whitespace. For example, `.a/**/.b` matches a baseline of `.a.b`, while `.a /**/.b` matches `.a .b`. The scanner retains an empty `/**/` where removing a comment could join tokens. Quoted text stays literal. Declaration values use spaces for comments. Other formatting changes can still produce new findings. Reports follow candidate declaration order and then target order.
+Baseline matching consumes occurrences one-to-one by feature, scoped selector, case-normalized property and trimmed value. In selectors and query conditions, a comment by itself introduces no whitespace. For example, `.a/**/.b` matches a baseline of `.a.b`, while `.a /**/.b` matches `.a .b`. The scanner retains an empty `/**/` where removing a comment could join tokens. Quoted text stays literal. Declaration values use spaces for comments. Other formatting changes can still produce new findings. Reports follow source order, then target order within each check site.
 
 The CI matrix executes the core on Wasm, Wasm-GC, JavaScript and native. The Node command above is the documented CI entry point. See [design](docs/design.md) and [data provenance](docs/provenance.md).

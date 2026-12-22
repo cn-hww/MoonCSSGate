@@ -441,7 +441,7 @@ test "report round trip and deterministic output" {
 test "unsupported structure and malformed input refuse without poisoning later calls" {
   for
     css in [
-      "@import 'other.css';", "@scope (.a) { .b { aspect-ratio: 1; } }", ".a { .b { aspect-ratio: 1; } }",
+      "@import 'other.css';", "@scope (.a) { .b { aspect-ratio: 1; } }", ".a { .b { aspect-ratio: 1; }",
       ".a { aspect-ratio: 1", ".a { background: url(\"open\"); /*", ".a { color: rgb(1, 2] }",
       ".a { col\\\nr: red; }", ".a { color: red aspect-ratio: 1 }",
     ] {
@@ -489,7 +489,7 @@ test "media groups reject incomplete blocks, other at-rules and excess depth" {
       "@mediator all { .card { aspect-ratio: 1 } }",
       "@media all { @import 'other.css'; }",
       "@media all { .card { aspect-ratio: 1 }",
-      "@media all { .card { @media screen { aspect-ratio: 1 } } }",
+      "@media all { .card { @media screen { aspect-ratio: 1 } }",
       "@media all { .card {} }}",
       open_group.repeat(33) + "}".repeat(33),
     ] {

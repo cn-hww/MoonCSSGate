@@ -8,6 +8,7 @@ fn Scanner::cursor(self : Scanner) -> Scanner {
     index: self.index,
     line: self.line,
     column: self.column,
+    scope_units: self.scope_units,
   }
 }
 
