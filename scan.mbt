@@ -13,6 +13,7 @@ priv enum SiteKind {
 
 ///|
 priv struct CheckSite {
+  guards : Array[String]
   selector : String
   property : String
   value : String
@@ -263,6 +264,7 @@ fn Scanner::declaration_block(
   result : Array[CheckSite],
 ) -> Unit raise GateError {
   let layout : LayoutContext = { mode: None, important: false, }
+  let guards = guard_path(path)
   self.skip_space()
   while self.at() != Some('}') {
     if self.at() == Some(';') {
@@ -286,7 +288,15 @@ fn Scanner::declaration_block(
       }
       path.push(header)
       let scoped = self.scoped_selector(path)
-      record_nesting(scoped, header, false, line, column, result)
+      record_nesting(
+        scoped,
+        header,
+        false,
+        line,
+        column,
+        result,
+        guard_path(path),
+      )
       self.declaration_block(path, scoped, result)
       ignore(path.pop())
       self.skip_space()
@@ -315,6 +325,7 @@ fn Scanner::declaration_block(
       property,
       value,
       kind: Property(parts, layout),
+      guards,
       line,
       column,
     })

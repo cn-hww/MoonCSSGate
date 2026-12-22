@@ -60,6 +60,7 @@ fn record_nesting(
   line : Int32,
   column : Int32,
   result : Array[CheckSite],
+  guards : Array[String],
 ) -> Unit {
   let feature = if type_start {
     "css.selectors.nesting"
@@ -71,6 +72,7 @@ fn record_nesting(
     property: "@nesting",
     value: header,
     kind: Rule(feature),
+    guards,
     line,
     column,
   })
@@ -95,6 +97,7 @@ fn Scanner::style_rule(
   ignore(self.take())
   path.push(selector)
   let scoped = self.scoped_selector(path)
+  let guards = guard_path(path)
   if nested {
     record_nesting(
       scoped,
@@ -103,9 +106,10 @@ fn Scanner::style_rule(
       cursor.line,
       cursor.column,
       result,
+      guards,
     )
   }
-  cursor.selector_features(scoped, result)
+  cursor.selector_features(scoped, result, guards)
   self.declaration_block(path, scoped, result)
   ignore(path.pop())
 }

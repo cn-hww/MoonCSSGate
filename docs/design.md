@@ -23,4 +23,4 @@ Each matching declaration in the baseline accounts for one occurrence in the can
 
 Checks use the feature ID as part of the baseline key. A switch from Grid to Flex can change the gap requirement while a length unit in that same declaration remains unchanged. Selector and nesting findings use the reserved property labels `@selector` and `@nesting` and consume their own occurrences. Their keys include the full rule path, independent of declarations inside the block. Report coverage counters measure declarations only.
 
-Evaluating `@supports` guards remains planned. The current scanner includes declarations inside those blocks regardless of the condition.
+The default check includes all groups. Detailed analysis combines enclosing feature queries for each target using three-valued logic. False conditions exclude findings from the active report. Unknown conditions keep findings active.

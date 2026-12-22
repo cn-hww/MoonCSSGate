@@ -24,10 +24,18 @@ pub suberror GateError {
 }
 
 // Types and methods
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Analysis {
+  report : Report
+  excluded : Array[Finding]
+  uncertain : Array[Finding]
+}
+
 pub struct Catalog {
   dataset : String
   // private fields
 }
+pub fn Catalog::analyze(Self, String, Array[Target], baseline? : String) -> Analysis raise GateError
 pub fn Catalog::bundled() -> Self
 pub fn Catalog::check(Self, String, Array[Target], baseline? : String) -> Report raise GateError
 pub fn Catalog::features(Self) -> Array[String]

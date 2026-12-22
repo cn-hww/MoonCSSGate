@@ -196,6 +196,37 @@ pub fn Catalog::check(
   targets : Array[Target],
   baseline? : String,
 ) -> Report raise GateError {
+  self.run(candidate, targets, baseline, false).report
+}
+
+///|
+/// Evaluate known feature queries per target. Unknown conditions remain active.
+///
+/// ```mbt check
+/// test {
+///   let c = @mooncssgate.Catalog::bundled()
+///   let t = @mooncssgate.Target::parse("chrome:100")
+///   let a = c.analyze("@supports (text-wrap:balance){p{text-wrap:balance}}", [t])
+///   assert_eq(a.excluded.length(), 1)
+/// }
+/// ```
+pub fn Catalog::analyze(
+  self : Catalog,
+  candidate : String,
+  targets : Array[Target],
+  baseline? : String,
+) -> Analysis raise GateError {
+  self.run(candidate, targets, baseline, true)
+}
+
+///|
+fn Catalog::run(
+  self : Catalog,
+  candidate : String,
+  targets : Array[Target],
+  baseline : String?,
+  detailed : Bool,
+) -> Analysis raise GateError {
   guard !targets.is_empty() && targets.length() <= 16 else {
     raise InvalidTarget("Supply between 1 and 16 distinct browser targets")
   }
@@ -220,6 +251,9 @@ pub fn Catalog::check(
   }
   let current = check_sites(candidate, "candidate")
   let findings = []
+  let excluded = []
+  let uncertain = []
+  let cache = Map([])
   let mut count = 0
   let mut scanned = 0
   for decl in current {
@@ -251,7 +285,7 @@ pub fn Catalog::check(
           Unavailable => "unavailable"
           Unknown => raise InvalidTarget("Unknown browser " + target.browser)
         }
-        findings.push({
+        let finding : Finding = {
           feature,
           target,
           supported_since: minimum,
@@ -261,11 +295,30 @@ pub fn Catalog::check(
           line: decl.line,
           column: decl.column,
           new_in_candidate: fresh[i],
-        })
+        }
+        let state = if detailed {
+          guard_state(
+            decl.guards,
+            target.browser,
+            versions[index],
+            index,
+            cache,
+          )
+        } else {
+          Some(true)
+        }
+        if state == Some(false) {
+          excluded.push(finding)
+        } else {
+          if state == None {
+            uncertain.push(finding)
+          }
+          findings.push(finding)
+        }
       }
     }
   }
-  {
+  let report : Report = {
     schema: "mooncssgate/report-1",
     dataset: self.dataset,
     targets: targets.copy(),
@@ -273,4 +326,5 @@ pub fn Catalog::check(
     covered_declarations: count,
     findings,
   }
+  { report, excluded, uncertain, }
 }

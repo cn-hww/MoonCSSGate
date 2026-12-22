@@ -26,7 +26,7 @@ fn arguments() -> Array[String] {
 }
 
 ///|
-let usage = "Usage: check CANDIDATE.css [--baseline BASE.css] [--catalog FILE] (BROWSER:VERSION ... | --targets FILE)"
+let usage = "Usage: check CANDIDATE.css [--analyze] [--baseline BASE.css] [--catalog FILE] (BROWSER:VERSION ... | --targets FILE)"
 
 ///|
 fn read_catalog(path : String) -> @gate.Catalog raise CliError {
@@ -52,13 +52,15 @@ fn main {
   }
   try {
     guard args.length() >= 2 else { raise CliError(usage) }
-    let mut start = 1
-    let baseline = if args[1] == "--baseline" {
-      guard args.length() >= 4 else {
+    let detailed = args[1] == "--analyze"
+    let mut start = if detailed { 2 } else { 1 }
+    guard args.length() > start else { raise CliError(usage) }
+    let baseline = if args[start] == "--baseline" {
+      guard args.length() >= start + 3 else {
         fail("--baseline needs a filename and at least one browser target")
       }
-      start = 3
-      Some(read(args[2]))
+      start += 2
+      Some(read(args[start - 1]))
     } else {
       None
     }
@@ -89,8 +91,15 @@ fn main {
     } else {
       args[start:].map(arg => parse_target(arg[:], "Command line"))
     }
-    let report = catalog.check(read(args[0]), targets, baseline?)
-    println(@json.to_json(report).stringify(indent=2))
+    let report = if detailed {
+      let analysis = catalog.analyze(read(args[0]), targets, baseline?)
+      println(@json.to_json(analysis).stringify(indent=2))
+      analysis.report
+    } else {
+      let r = catalog.check(read(args[0]), targets, baseline?)
+      println(@json.to_json(r).stringify(indent=2))
+      r
+    }
     if !report.passes() {
       finish(1)
     }

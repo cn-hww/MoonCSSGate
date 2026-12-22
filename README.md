@@ -72,6 +72,12 @@ In MoonBit, use `Catalog::bundled().features()` for the sorted list of IDs. Load
 
 ## Coverage and limits
 
+### Conditional analysis
+
+Place `--analyze` immediately after the candidate filename or use `Catalog::analyze`. The regular command still scans all groups. Detailed mode returns an active `report`, an `excluded` list for findings behind false conditions and an `uncertain` subset of active findings. Only the active report controls the exit code.
+
+Run `node _build/js/debug/build/cmd/check/check.js examples/guard.css --analyze safari:15.6`. The subgrid query is false and the command exits 0. Omit the flag to see the unconditional finding and exit 1. Conditions use bundled syntax thresholds even with local release policies. The evaluator handles exact catalogued keyword pairs, parentheses, not, and, or and nested groups. Other operands such as selector queries remain unknown.
+
 ### Selector checks
 
 The gate detects `:has()`, `:is()`, `:where()`, selector lists in `:not()`, filtered `:nth-child()` and `:nth-last-child()`, plus `:focus-visible`, `:focus-within`, `:user-valid` and `:user-invalid`. It checks nested pseudo-classes and selector lists syntactically, without evaluating forgiving list behavior or matching a DOM. A condition such as `@supports selector(...)` is outside these checks.

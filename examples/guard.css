@@ -1,0 +1,3 @@
+@supports (grid-template-columns: subgrid) {
+  .card { grid-template-columns: subgrid; }
+}

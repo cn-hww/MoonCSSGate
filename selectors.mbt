@@ -131,6 +131,7 @@ fn Scanner::selector_features(
   self : Scanner,
   scoped : String,
   result : Array[CheckSite],
+  guards : Array[String],
 ) -> Unit raise GateError {
   let hits = []
   ignore(self.pseudo_list(hits))
@@ -143,6 +144,7 @@ fn Scanner::selector_features(
       property: "@selector",
       value: ":" + hit.name,
       kind: Rule(id),
+      guards,
       line: hit.line,
       column: hit.column,
     })
