@@ -172,8 +172,10 @@ pub fn Target::parse(text : StringView) -> Target raise GateError {
 fn witness(
   decl : CheckSite,
   feature : String,
+  detailed : Bool,
 ) -> (String, String, String, String) {
-  (decl.selector, decl.property, decl.value, feature)
+  let value = if detailed { comparison_value(decl) } else { decl.value }
+  (decl.selector, decl.property, value, feature)
 }
 
 ///|
@@ -241,12 +243,15 @@ fn Catalog::run(
     versions.push(target.checked_version())
   }
   let previous : Map[(String, String, String, String), Int32] = Map([])
-  if baseline is Some(css) {
-    for decl in check_sites(css, "baseline") {
-      for feature in self.covered(decl) {
-        let key = witness(decl, feature)
-        previous[key] = previous.get(key).unwrap_or(0) + 1
-      }
+  let old = if baseline is Some(css) {
+    check_sites(css, "baseline")
+  } else {
+    []
+  }
+  for decl in old {
+    for feature in self.covered(decl) {
+      let key = witness(decl, feature, detailed)
+      previous[key] = previous.get(key).unwrap_or(0) + 1
     }
   }
   let current = check_sites(candidate, "candidate")
@@ -271,7 +276,7 @@ fn Catalog::run(
     }
     guard !features.is_empty() else { continue }
     let fresh = features.map(feature => {
-      let key = witness(decl, feature)
+      let key = witness(decl, feature, detailed)
       let remaining = previous.get(key).unwrap_or(0)
       if remaining > 0 {
         previous[key] = remaining - 1
@@ -280,26 +285,9 @@ fn Catalog::run(
     })
     for index, target in targets {
       for i, feature in features {
-        let status = self.entries[feature].status(
-          target.browser,
-          versions[index],
-        )
-        let minimum = match status {
-          Supported(_) => continue
-          Requires(s) => s
-          Unavailable => "unavailable"
-          Unknown => raise InvalidTarget("Unknown browser " + target.browser)
-        }
-        let finding : Finding = {
-          feature,
-          target,
-          supported_since: minimum,
-          selector: decl.selector,
-          property: decl.property,
-          value: decl.value,
-          line: decl.line,
-          column: decl.column,
-          new_in_candidate: fresh[i],
+        guard self.finding(decl, feature, target, versions[index], fresh[i])
+          is Some(finding) else {
+          continue
         }
         let state = if detailed {
           guard_state(
@@ -343,5 +331,38 @@ fn Catalog::run(
     covered_declarations: count,
     findings,
   }
-  { report, excluded, uncertain, fallbacks, }
+  let resolved = if detailed {
+    self.removed(old, previous, targets, versions, cache)
+  } else {
+    []
+  }
+  { report, excluded, uncertain, fallbacks, resolved, }
+}
+
+///|
+fn Catalog::finding(
+  self : Catalog,
+  decl : CheckSite,
+  feature : String,
+  target : Target,
+  version : Array[Int32],
+  fresh : Bool,
+) -> Finding? raise GateError {
+  let minimum = match self.entries[feature].status(target.browser, version) {
+    Supported(_) => return None
+    Requires(s) => s
+    Unavailable => "unavailable"
+    Unknown => raise InvalidTarget("Unknown browser " + target.browser)
+  }
+  Some({
+    feature,
+    target,
+    supported_since: minimum,
+    selector: decl.selector,
+    property: decl.property,
+    value: decl.value,
+    line: decl.line,
+    column: decl.column,
+    new_in_candidate: fresh,
+  })
 }

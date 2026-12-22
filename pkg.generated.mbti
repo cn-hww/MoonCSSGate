@@ -30,7 +30,10 @@ pub(all) struct Analysis {
   excluded : Array[Finding]
   uncertain : Array[Finding]
   fallbacks : Array[Fallback]
+  resolved : Array[Finding]
 }
+pub fn Analysis::introduced(Self) -> Array[Finding]
+pub fn Analysis::retained(Self) -> Array[Finding]
 
 pub struct Catalog {
   dataset : String

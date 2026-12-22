@@ -82,6 +82,14 @@ Run `node _build/js/debug/build/cmd/check/check.js examples/guard.css --analyze 
 
 Run `node _build/js/debug/build/cmd/check/check.js examples/fallback.css --analyze chrome:100`. The report links the unsupported color to the earlier hex value on line 2. The exit code remains 1. A fallback is evidence for review and never clears a finding.
 
+### Review changes against a baseline
+
+Run `node _build/js/debug/build/cmd/check/check.js examples/current.css --analyze --baseline examples/previous.css chrome:100`. The headline retains its existing risk despite keyword case changes. The removed subgrid risk appears in `resolved` at its original location. No new risk means exit 0.
+
+Use `analysis.introduced()` and `analysis.retained()` to split active findings by `new_in_candidate`. Each baseline occurrence matches once, earliest first. Unmatched active baseline findings appear in `resolved` in source order. A changed declaration can produce both a removal and an introduction. Removal describes the comparison only and does not prove browser compatibility.
+
+Detailed comparison decodes escapes and folds ASCII case and spacing in keyword-only display, overflow, subgrid, container-type, field-sizing, white-space and text-wrap forms. Priority and scope still matter. Named grid lines, functions and other complex values keep the regular exact comparison.
+
 The reader considers earlier declarations of the same property in the same block with matching importance. It recognizes selected basic color literals, single display keywords and overflow keywords. It checks tracked thresholds per target. It does not infer fallback safety across selectors, through variables or from shorthand expansion.
 
 ### Selector checks

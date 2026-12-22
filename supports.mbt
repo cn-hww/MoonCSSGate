@@ -5,6 +5,7 @@ pub(all) struct Analysis {
   excluded : Array[Finding]
   uncertain : Array[Finding]
   fallbacks : Array[Fallback]
+  resolved : Array[Finding]
 }
 
 ///|
