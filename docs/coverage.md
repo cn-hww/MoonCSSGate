@@ -107,7 +107,7 @@ The scanner decodes simple escapes and one to six hex digits in property and at-
 
 The scanner recognizes comments, strings and balanced functions/brackets. It rejects anonymous layers, `@scope`, unknown at-rules, brace-valued declarations and malformed structure. Full CSS grammar, browser support for the group rule itself, general condition evaluation, cascade simulation, runtime variables, mobile browsers and vendor-specific syntax are outside the analysis scope. Detailed modes infer a subset of feature queries and report local fallback evidence. Coverage counts give the number of checked declarations and the total scanned. A pass covers only the listed checks.
 
-Two old Internet Explorer forms are accepted. `filter: progid:...` is read as an ordinary declaration without checks. Browsers drop declarations with a star prefix such as `*zoom: 1`, so the scanner drops them too and leaves them out of the counts.
+Two old Internet Explorer forms are accepted. `filter: progid:...` and `-ms-filter: progid:...` are read as ordinary declarations without checks. Browsers drop declarations with a star prefix such as `*zoom: 1`, so the scanner drops them too and leaves them out of the counts.
 
 The report's one-based locations use Unicode scalar columns after CSS newline normalization. Input is capped at 1,000,000 UTF-16 units per stylesheet, nesting within components at 64, and the target list at 16. The CLI reads files in full before applying the decoded size limit. Versions have one to four components of one to five decimal digits each. The major version must be positive. Missing trailing components compare as zero. The report keeps the version spelling from the target and the threshold from the dataset.
 

@@ -346,7 +346,8 @@ fn Scanner::declaration(
   let property = self.property()
   let custom = property.has_prefix("--")
   let out = StringBuilder()
-  let colons = custom || (property == "filter" && self.legacy_filter())
+  let colons = custom ||
+    (property is ("filter" | "-ms-filter") && self.legacy_filter())
   let parts = self.parts(out, 0, None, colons)
   let important = take_priority(parts)
   if property == "display" && (important || !layout.important) {

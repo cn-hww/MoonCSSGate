@@ -134,6 +134,29 @@ test "Internet Explorer hacks neither fail nor count as supported declarations" 
 }
 
 ///|
+test "an unquoted -ms-filter is read like filter" {
+  let css =
+    #|.toast {
+    #|  -ms-filter: progid:DXImageTransform.Microsoft.Alpha(Opacity=80);
+    #|  -MS-FILTER:progid:DXImageTransform.Microsoft.Alpha(Opacity=80);
+    #|  -ms-filter: "progid:DXImageTransform.Microsoft.Alpha(Opacity=80)";
+    #|  height: 1dvh
+    #|}
+  let report = at_rule_check(css)
+  assert_eq(report.declarations, 4)
+  assert_eq(report.findings.map(f => (f.property, f.line)), [("height", 5)])
+  for
+    bad in [
+      ".a{-ms-filter:alpha(opacity=80) color:red}", ".a{-ms-transform:progid:x}",
+    ] {
+    assert_true(
+      attempt(bad, [safari15])
+      is Some(@mooncssgate.InvalidCss("candidate", 1, _, _)),
+    )
+  }
+}
+
+///|
 test "malformed or misplaced at-rules still refuse the stylesheet" {
   for
     bad in [
