@@ -66,11 +66,13 @@ fn main {
     let baseline = if args[start] == "--baseline" {
       guard !batch else { raise CliError("Specify baselines in the manifest") }
       guard args.length() >= start + 3 else {
-        fail("--baseline needs a filename and at least one browser target")
+        raise CliError(
+          "--baseline needs a filename and at least one browser target",
+        )
       }
       start += 2
       baseline_path = args[start - 1]
-      Some(if github { read_input(baseline_path) } else { read(baseline_path) })
+      Some(read_input(baseline_path))
     } else {
       None
     }
@@ -130,7 +132,7 @@ fn main {
       }
       analysis.report
     } else {
-      let r = catalog.check(read(args[0]), targets, baseline?)
+      let r = catalog.check(read_input(args[0]), targets, baseline?)
       println(@json.to_json(r).stringify(indent=2))
       r
     }

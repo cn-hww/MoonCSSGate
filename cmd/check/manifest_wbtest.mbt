@@ -22,3 +22,16 @@ test "a byte order mark is not part of the first path or comment" {
   ])
   assert_eq(manifest("\u{FEFF}# assets\nnew.css\n"), [("new.css", None)])
 }
+
+///|
+test "a file that cannot be read is named in the error" {
+  let message = try {
+    ignore(read_input("examples/no-such-file.css"))
+    ""
+  } catch {
+    CliError(message) => message
+  }
+  assert_true(
+    message.has_prefix("Cannot read 'examples/no-such-file.css' as UTF-8: "),
+  )
+}
