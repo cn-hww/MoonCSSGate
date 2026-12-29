@@ -38,8 +38,8 @@ jobs:
           Add-Content -LiteralPath $env:GITHUB_PATH -Value $chocoBin -Encoding utf8
       - uses: hustcer/setup-moonbit@bdc8c076af1f4c5012a6ac3451a2009ec75bf921
         with:
-          version: '0.10.22+124d61d05'
-          core-version: '0.10.22+124d61d05'
+          version: '1.0.0-rc3+59b6157b9'
+          core-version: '1.0.0-rc3+59b6157b9'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
