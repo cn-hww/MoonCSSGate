@@ -8,7 +8,13 @@ fn add_once(ids : Array[String], feature : String) -> Unit {
 ///|
 /// Require the outer argument layout without attempting channel math.
 /// A var() can supply multiple components at computed-value time.
-fn color_feature(name : String, args : Array[Array[ValuePart]]) -> String? {
+/// `rgba()` and `hsla()` are aliases of `rgb()` and `hsl()`.
+fn color_feature(raw : String, args : Array[Array[ValuePart]]) -> String? {
+  let name = match raw {
+    "rgba" => "rgb"
+    "hsla" => "hsl"
+    _ => raw
+  }
   let base = "css.types.color." + name
   match name {
     "color-mix" => {

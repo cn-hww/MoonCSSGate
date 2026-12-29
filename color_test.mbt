@@ -24,3 +24,15 @@ test "relative syntax, escaped function names and opaque payloads" {
   let noise = ".a{content:'lab(1 2 3)';--x:myoklab(1 2 3);--y:color-mix(red,blue);--z:light-dark(,);background:url('light-dark(white,black)');color:oklch()}"
   assert_eq(@mooncssgate.check(noise, [t]).covered_declarations, 0)
 }
+
+///|
+test "relative rgba and hsla use the rgb and hsl thresholds" {
+  let t = @mooncssgate.Target::parse("chrome:121")
+  let css = ".a{color:rgba(from red r g b/50%);fill:HSLA(from var(--c) h s l);stroke:rgba(0,0,0,.5);--a:hsla(1 2% 3%/.4)}"
+  let r = @mooncssgate.check(css, [t])
+  assert_eq(r.findings.map(f => (f.property, f.feature, f.supported_since)), [
+    ("color", "css.types.color.rgb.relative_syntax", "122"),
+    ("fill", "css.types.color.hsl.relative_syntax", "125"),
+  ])
+  assert_eq(r.covered_declarations, 2)
+}

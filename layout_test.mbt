@@ -30,3 +30,28 @@ test "nested length tokens group axes without reading string or URL content" {
     @mooncssgate.check(css, [@mooncssgate.Target::parse("safari:16")]).passes(),
   )
 }
+
+///|
+test "the container shorthand is checked like container-type" {
+  let t = @mooncssgate.Target::parse("chrome:104")
+  let ids = value => {
+    @mooncssgate.check(".a{container:" + value + "}", [t]).findings.map(f => {
+      f.feature
+    })
+  }
+  let base = "css.properties.container-type."
+  assert_eq(ids("card/inline-size"), [base + "inline-size"])
+  assert_eq(ids("a b / SIZE !important"), [base + "size"])
+  assert_eq(ids("card / scroll-state size"), [
+    base + "size",
+    base + "scroll-state",
+  ])
+  for value in ["none", "inline-size", "card / normal", "card / var(--type)"] {
+    assert_eq(ids(value), [])
+  }
+  let r = @mooncssgate.check(".a{container:card/size}", [
+    @mooncssgate.Target::parse("chrome:105"),
+  ])
+  assert_true(r.passes())
+  assert_eq((r.declarations, r.covered_declarations), (1, 1))
+}

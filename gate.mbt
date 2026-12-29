@@ -60,6 +60,13 @@ fn Catalog::covered(self : Catalog, site : CheckSite) -> Array[String] {
 }
 
 ///|
+/// `container: NAME / TYPE` sets `container-type` after the slash.
+fn container_type(parts : Array[ValuePart]) -> Array[ValuePart] {
+  guard parts.search(Delim('/')) is Some(slash) else { return [] }
+  parts[slash + 1:].to_owned()
+}
+
+///|
 fn Catalog::property_features(
   self : Catalog,
   property : String,
@@ -77,6 +84,8 @@ fn Catalog::property_features(
     | "inset-block"
     | "inline-size"
     | "block-size" => [base]
+    "container" =>
+      self.property_features("container-type", container_type(parts), layout)
     "display" => display_features(keyword_words(parts))
     "gap" | "row-gap" | "column-gap" =>
       match layout.mode {

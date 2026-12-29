@@ -55,7 +55,7 @@ Text wrapping checks cover the single-keyword forms listed above, including opti
 
 Whitespace checks cover the listed single keywords, with slashes in the table separating alternatives. Run the Node command with `examples/whitespace.css safari:17.4` to see the shorthand finding on line 7. The longhand on line 3 passes for that target. The legacy `pre-line` fallback and multi-keyword shorthand forms are outside these checks.
 
-Run the same Node command with `examples/container.css chrome:132 firefox:145` to see independent findings for a combined container declaration. The size and scroll-state modes are checked in either order. A combined declaration counts once toward coverage and can emit multiple findings. Where the pinned MDN dataset records no browser support, `supported_since` is `"unavailable"`.
+Run the same Node command with `examples/container.css chrome:132 firefox:145` to see independent findings for a combined container declaration. The size and scroll-state modes are checked in either order. A combined declaration counts once toward coverage and can emit multiple findings. The type in the shorthand `container: NAME / TYPE` is checked the same way and reported with `property: "container"`. Where the pinned MDN dataset records no browser support, `supported_since` is `"unavailable"`.
 
 ## Selectors
 
@@ -81,7 +81,7 @@ Chrome 119 gets one finding for the type-first rule on line 6. Chrome 120 passes
 
 ## Color functions
 
-The reader checks `lab`, `lch`, `oklab`, `oklch`, `color`, `hwb`, `color-mix` and `light-dark`. A leading `from` in a supported relative color function (including `rgb` and `hsl`) selects its separate relative syntax threshold. Calls inside gradients, custom properties and variable fallbacks count as syntax present in the source. The checker does not evaluate colors, channels or which fallback will run. It ignores quoted text and URL payloads.
+The reader checks `lab`, `lch`, `oklab`, `oklch`, `color`, `hwb`, `color-mix` and `light-dark`. A leading `from` in a supported relative color function (including `rgb` and `hsl`, also when written `rgba` or `hsla`) selects its separate relative syntax threshold. Calls inside gradients, custom properties and variable fallbacks count as syntax present in the source. The checker does not evaluate colors, channels or which fallback will run. It ignores quoted text and URL payloads.
 
 Try `examples/colors.css safari:16`. The gradient uses `color-mix`, which requires Safari 16.2 in the pinned data. The nested `oklch` color already passes. Each distinct feature is reported once per declaration and target, in outer-to-inner order.
 
