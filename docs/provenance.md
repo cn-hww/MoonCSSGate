@@ -40,4 +40,6 @@ The container query example and tests follow the block structure in the [CSS Con
 
 The annotation formatter follows the [GitHub Actions workflow command syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands). The formatter, regression tests and example manifest were written for this project under its MIT license. No external implementation or fixtures are bundled for this feature.
 
+Keyframe, page and import handling follows [CSS Animations](https://www.w3.org/TR/css-animations-1/#keyframes), [CSS Paged Media](https://www.w3.org/TR/css-page-3/#margin-at-rules) and [CSS Cascade](https://www.w3.org/TR/css-cascade-5/#at-import). The shipped stylesheet example was written for this project.
+
 Scanner regressions were written for this project using the rules for [CSS comments](https://www.w3.org/TR/css-syntax-3/#consume-comments), [descendant combinators](https://www.w3.org/TR/selectors-4/#descendant-combinators), [custom properties](https://www.w3.org/TR/css-variables-1/#defining-variables) and [URL tokens](https://www.w3.org/TR/css-syntax-3/#consume-url-token). The scanner implements the subset documented in the README.

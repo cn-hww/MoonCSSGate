@@ -107,7 +107,7 @@ fn main {
         for file in result.files {
           annotate(file.path, file.analysis.report)
         }
-        print_totals(result.summary.total)
+        println(totals(result.summary))
       } else if summary {
         println(@json.to_json(result.summary).stringify(indent=2))
       } else {
@@ -122,7 +122,7 @@ fn main {
       let analysis = catalog.analyze(read_input(args[0]), targets, baseline?)
       if github {
         annotate(args[0], analysis.report)
-        print_totals(analysis.summary().total)
+        println(totals(analysis.summary()))
       } else if summary {
         println(@json.to_json(analysis.summary()).stringify(indent=2))
       } else {

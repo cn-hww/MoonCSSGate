@@ -15,3 +15,17 @@ test "diagnostics protect command boundaries and distinguish retained notices" {
   )
   assert_eq(escape_command("%0A\n::error::a,b\r"), "%250A%0A::error::a,b%0D")
 }
+
+///|
+test "totals mention imported stylesheets only when some were left unread" {
+  let ts = [@gate.Target::parse("chrome:100")]
+  let catalog = @gate.Catalog::bundled()
+  assert_eq(
+    totals(catalog.analyze(".a{color:red}", ts).summary()),
+    "CSS risks: 0 new, 0 retained, 0 resolved, 0 excluded",
+  )
+  assert_eq(
+    totals(catalog.analyze("@import 'a.css';", ts).summary()),
+    "CSS risks: 0 new, 0 retained, 0 resolved, 0 excluded\n::notice::Imported stylesheets not checked: 1",
+  )
+}

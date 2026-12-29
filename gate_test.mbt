@@ -441,7 +441,7 @@ test "report round trip and deterministic output" {
 test "unsupported structure and malformed input refuse without poisoning later calls" {
   for
     css in [
-      "@import 'other.css';", "@scope (.a) { .b { aspect-ratio: 1; } }", ".a { .b { aspect-ratio: 1; }",
+      "@import other.css;", "@scope (.a) { .b { aspect-ratio: 1; } }", ".a { .b { aspect-ratio: 1; }",
       ".a { aspect-ratio: 1", ".a { background: url(\"open\"); /*", ".a { color: rgb(1, 2] }",
       ".a { col\\\nr: red; }", ".a { color: red aspect-ratio: 1 }",
     ] {
@@ -450,7 +450,7 @@ test "unsupported structure and malformed input refuse without poisoning later c
       attempted is Some(@mooncssgate.InvalidCss("candidate", _, _, _)),
     )
   }
-  let attempted = attempt(".a {}", [safari15], baseline="@import 'older.css';")
+  let attempted = attempt(".a {}", [safari15], baseline="@scope (.a) {}")
   assert_true(attempted is Some(@mooncssgate.InvalidCss("baseline", 1, 1, _)))
   assert_true(@mooncssgate.check(".a { color: red }", [safari15]).passes())
 }

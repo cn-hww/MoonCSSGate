@@ -103,6 +103,7 @@ pub(all) struct Report {
   targets : Array[Target]
   declarations : Int32
   covered_declarations : Int32
+  imports : Int32
   findings : Array[Finding]
 }
 pub fn Report::passes(Self) -> Bool
@@ -130,6 +131,7 @@ pub(all) struct RiskSummary {
   targets : Array[Target]
   declarations : Int32
   covered_declarations : Int32
+  imports : Int32
   total : RiskCounts
   groups : Array[RiskGroup]
 }

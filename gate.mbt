@@ -27,6 +27,8 @@ pub(all) struct Report {
   targets : Array[Target]
   declarations : Int32
   covered_declarations : Int32
+  /// Count of @import rules in the candidate. Their files were not read.
+  imports : Int32
   findings : Array[Finding]
 }
 
@@ -244,7 +246,7 @@ fn Catalog::run(
   }
   let previous : Map[(String, String, String, String), Int32] = Map([])
   let old = if baseline is Some(css) {
-    check_sites(css, "baseline")
+    check_sites(css, "baseline").0
   } else {
     []
   }
@@ -254,7 +256,7 @@ fn Catalog::run(
       previous[key] = previous.get(key).unwrap_or(0) + 1
     }
   }
-  let current = check_sites(candidate, "candidate")
+  let (current, imports) = check_sites(candidate, "candidate")
   let findings = []
   let excluded = []
   let uncertain = []
@@ -329,6 +331,7 @@ fn Catalog::run(
     targets: targets.copy(),
     declarations: scanned,
     covered_declarations: count,
+    imports,
     findings,
   }
   let resolved = if detailed {

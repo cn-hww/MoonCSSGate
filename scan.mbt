@@ -30,6 +30,7 @@ priv struct Scanner {
   mut line : Int32
   mut column : Int32
   mut scope_units : Int32
+  mut imports : Int32
 }
 
 ///|
@@ -306,39 +307,79 @@ fn Scanner::declaration_block(
       self.skip_space()
       continue
     }
+    if self.at() == Some('*') &&
+      self.input.get(self.index + 1) is Some(next) &&
+      name_start(next) {
+      // *zoom: 1 targets Internet Explorer 7. No selector starts this way, and
+      // browsers drop the declaration, so read it into a discarded list.
+      ignore(self.take())
+      self.declaration(
+        selector,
+        guards,
+        { block: layout.block, mode: None, important: false, },
+        [],
+      )
+      self.skip_space()
+      continue
+    }
     if self.nested_ahead() {
       self.style_rule(path, true, result)
       self.skip_space()
       continue
     }
-    let property = self.property()
-    let custom = property.has_prefix("--")
-    let out = StringBuilder()
-    let parts = self.parts(out, 0, None, custom)
-    let important = take_priority(parts)
-    if property == "display" && (important || !layout.important) {
-      layout.mode = display_mode(keyword_words(parts))
-      layout.important = important
-    }
-    let value = trim_component(out.to_string())
-    guard !value.is_empty() || custom else {
-      raise InvalidCss(self.label, line, column, "Expected a declaration value")
-    }
-    result.push({
-      selector,
-      property,
-      value,
-      kind: Property(parts, layout, important),
-      guards,
-      line,
-      column,
-    })
-    if self.at() == Some(';') {
-      ignore(self.take())
-    }
+    self.declaration(selector, guards, layout, result)
     self.skip_space()
   }
   ignore(self.take())
+}
+
+///|
+fn Scanner::declaration(
+  self : Scanner,
+  selector : String,
+  guards : Array[String],
+  layout : LayoutContext,
+  result : Array[CheckSite],
+) -> Unit raise GateError {
+  let line = self.line
+  let column = self.column
+  let property = self.property()
+  let custom = property.has_prefix("--")
+  let out = StringBuilder()
+  let colons = custom || (property == "filter" && self.legacy_filter())
+  let parts = self.parts(out, 0, None, colons)
+  let important = take_priority(parts)
+  if property == "display" && (important || !layout.important) {
+    layout.mode = display_mode(keyword_words(parts))
+    layout.important = important
+  }
+  let value = trim_component(out.to_string())
+  guard !value.is_empty() || custom else {
+    raise InvalidCss(self.label, line, column, "Expected a declaration value")
+  }
+  result.push({
+    selector,
+    property,
+    value,
+    kind: Property(parts, layout, important),
+    guards,
+    line,
+    column,
+  })
+  if self.at() == Some(';') {
+    ignore(self.take())
+  }
+}
+
+///|
+/// Old Internet Explorer filters such as progid:DXImageTransform.Microsoft
+/// hold a top-level colon, which otherwise signals a missing semicolon.
+fn Scanner::legacy_filter(self : Scanner) -> Bool raise GateError {
+  let probe = self.cursor()
+  probe.skip_space()
+  probe.starts_name() &&
+  probe.name(fold=true) == "progid" &&
+  probe.at() == Some(':')
 }
 
 ///|
@@ -380,12 +421,17 @@ fn Scanner::group_header(self : Scanner) -> String? raise GateError {
   guard name == "media" ||
     name == "layer" ||
     name == "supports" ||
-    name == "container" else {
+    name == "container" ||
+    name == "starting-style" else {
     raise InvalidCss(
       self.label,
       line,
       column,
-      "Unsupported at-rule; use @media, @supports, @container, or named @layer",
+      if name.is_empty() {
+        "Expected an at-rule name after @"
+      } else {
+        "@" + name + " is not supported here"
+      },
     )
   }
   // Reject a non-ASCII identifier tail or a missing token boundary.
@@ -407,6 +453,14 @@ fn Scanner::group_header(self : Scanner) -> String? raise GateError {
       line,
       column,
       "Expected a condition after @" + name,
+    )
+  }
+  if name == "starting-style" && !prelude.is_empty() {
+    raise InvalidCss(
+      self.label,
+      line,
+      column,
+      "Expected an opening brace after @starting-style",
     )
   }
   if name == "layer" {
@@ -459,13 +513,22 @@ fn Scanner::rules(
       return
     }
     if c == '@' {
-      if self.group_header() is Some(header) {
-        if groups.length() >= 32 {
-          self.reject("CSS group nesting limit exceeded (32)")
-        }
-        groups.push(header)
-        self.rules(groups, result)
-        ignore(groups.pop())
+      let probe = self.cursor()
+      ignore(probe.take())
+      let name = probe.name(fold=true)
+      match at_rule(name) {
+        Statement => self.statement(name, groups.is_empty())
+        Opaque => self.opaque_block(name)
+        Group =>
+          if self.group_header() is Some(header) {
+            if groups.length() >= 32 {
+              self.reject("CSS group nesting limit exceeded (32)")
+            }
+            groups.push(header)
+            self.rules(groups, result)
+            ignore(groups.pop())
+          }
+        kind => self.declaring_rule(name, kind, groups, result)
       }
     } else {
       self.style_rule(groups, false, result)
@@ -498,16 +561,18 @@ fn scanner(css : String, label : String) -> Scanner raise GateError {
     line: 1,
     column: 1,
     scope_units: 0,
+    imports: 0,
   }
 }
 
 ///|
+/// Return the check sites and the number of imports left unread.
 fn check_sites(
   css : String,
   label : String,
-) -> Array[CheckSite] raise GateError {
+) -> (Array[CheckSite], Int32) raise GateError {
   let scan = scanner(css, label)
   let result : Array[CheckSite] = []
   scan.rules([], result)
-  result
+  (result, scan.imports)
 }

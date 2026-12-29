@@ -9,6 +9,7 @@ fn Scanner::cursor(self : Scanner) -> Scanner {
     line: self.line,
     column: self.column,
     scope_units: self.scope_units,
+    imports: self.imports,
   }
 }
 

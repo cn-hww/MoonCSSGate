@@ -1,6 +1,6 @@
 # MoonCSSGate first release
 
-The release boundary is a source-located check of selected declaration features in CSS style rules and in `@media`, `@supports`, `@container`, and named `@layer` groups. The core consumes text and explicit browser targets, and the CLI supplies files, reports findings and sets a CI exit status.
+The release boundary is a source-located check of selected declaration features in CSS style rules, keyframe steps and page boxes, including those inside `@media`, `@supports`, `@container`, `@starting-style` and named `@layer` groups. The core consumes text and explicit browser targets, and the CLI supplies files, reports findings and sets a CI exit status.
 
 1. A design-system team builds two releases. CI compares the stylesheets with Safari 15.6 and Chrome 117. A new subgrid declaration blocks the release, while an identical existing finding remains visible and does not block it.
 2. A team adding the gate to a legacy site checks the current artifact without a baseline. It reviews all reported occurrences, then starts passing the last released stylesheet as the baseline for subsequent PRs.
@@ -9,6 +9,8 @@ The release boundary is a source-located check of selected declaration features 
 The scanner tracks source positions as it reads CSS. The public `parse_value` function and stylesheet checks share the same reader for numbers, identifiers, function arguments and priority. Pattern matching yields feature IDs. The catalog resolves each ID against pre-parsed desktop version thresholds. The default `check` delegates to `Catalog::bundled().check`.
 
 A custom `Catalog` copies the bundled index, then validates each replacement row before returning the new snapshot. A rejected catalog raises `CatalogError` and leaves previous snapshots intact. Browser and stylesheet failures use `GateError`. A completed `Report` includes the selected dataset, targets, coverage counts and locations. No stylesheet is transformed.
+
+Each at-rule falls into one of four groups in `at_rules.mbt`: groups whose rules are checked, blocks of real properties, blocks of descriptors that are read past, and statements. An import is a statement, so its file is never opened. The report counts imports to keep that gap visible in a passing result.
 
 ## How the baseline affects a build
 

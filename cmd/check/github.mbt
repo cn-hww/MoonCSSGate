@@ -35,10 +35,14 @@ fn annotate(path : String, r : @gate.Report) -> Unit {
 }
 
 ///|
-fn print_totals(counts : @gate.RiskCounts) -> Unit {
-  println(
-    "CSS risks: \{counts.introduced} new, \{counts.retained} retained, \{counts.resolved} resolved, \{counts.excluded} excluded",
-  )
+fn totals(summary : @gate.RiskSummary) -> String {
+  let counts = summary.total
+  let line = "CSS risks: \{counts.introduced} new, \{counts.retained} retained, \{counts.resolved} resolved, \{counts.excluded} excluded"
+  if summary.imports == 0 {
+    line
+  } else {
+    line + "\n::notice::Imported stylesheets not checked: \{summary.imports}"
+  }
 }
 
 ///|

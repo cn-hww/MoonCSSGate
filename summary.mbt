@@ -24,6 +24,7 @@ pub(all) struct RiskSummary {
   targets : Array[Target]
   declarations : Int32
   covered_declarations : Int32
+  imports : Int32
   total : RiskCounts
   groups : Array[RiskGroup]
 }
@@ -67,6 +68,7 @@ fn summarize(analyses : Array[Analysis]) -> RiskSummary {
   let mut total = zero_counts
   let mut declarations = 0
   let mut covered = 0
+  let mut imports = 0
   fn record(f : Finding, bucket : Bucket) -> Unit {
     total = total.bump(bucket)
     let key = (f.target.browser, f.target.version, f.feature)
@@ -85,6 +87,7 @@ fn summarize(analyses : Array[Analysis]) -> RiskSummary {
   for a in analyses {
     declarations += a.report.declarations
     covered += a.report.covered_declarations
+    imports += a.report.imports
     for f in a.report.findings {
       record(f, if f.new_in_candidate { Introduced } else { Retained })
     }
@@ -107,6 +110,7 @@ fn summarize(analyses : Array[Analysis]) -> RiskSummary {
     targets: first.targets.copy(),
     declarations,
     covered_declarations: covered,
+    imports,
     total,
     groups,
   }
