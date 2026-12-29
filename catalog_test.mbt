@@ -155,3 +155,12 @@ test "every bundled threshold row is reachable from CSS and the returned list is
   ids.clear()
   assert_eq(catalog.features().length(), 89)
 }
+
+///|
+test "a catalog may start with a byte order mark" {
+  let text = "dataset patch-v3\r\n" + grid_id + " 200 200 200\r\n"
+  assert_eq(
+    @mooncssgate.Catalog::parse("\u{FEFF}" + text).to_text(),
+    @mooncssgate.Catalog::parse(text).to_text(),
+  )
+}

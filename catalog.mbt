@@ -155,6 +155,7 @@ fn fields(line : StringView) -> Array[String] {
 /// }
 /// ```
 pub fn Catalog::parse(source : String) -> Catalog raise CatalogError {
+  let source = without_mark(source)
   guard source.length() <= 65536 else {
     raise InvalidCatalog(1, "Catalog exceeds 65,536 UTF-16 code units")
   }

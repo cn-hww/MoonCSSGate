@@ -72,3 +72,13 @@ fn target_file_error(contents : String) -> String {
     CliError(message) => message
   }
 }
+
+///|
+test "a target file may start with a byte order mark" {
+  for text in ["safari:17.5\r\n", "# desktop\nsafari:17.5"] {
+    assert_eq(
+      parse_target_file("targets.txt", "\u{FEFF}" + text),
+      parse_target_file("targets.txt", text),
+    )
+  }
+}

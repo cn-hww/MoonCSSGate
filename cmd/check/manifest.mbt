@@ -2,7 +2,7 @@
 fn manifest(text : String) -> Array[(String, String?)] raise CliError {
   let rows = []
   let seen = Map([])
-  for i, line in text.split("\n") {
+  for i, line in without_mark(text).split("\n") {
     let raw = line.strip_suffix("\r").unwrap_or(line)
     if raw.is_empty() || raw.has_prefix("#") {
       continue

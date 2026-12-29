@@ -14,3 +14,11 @@ test "manifest preserves spaces, reads CRLF and rejects ambiguous rows" {
     assert_true(rejected)
   }
 }
+
+///|
+test "a byte order mark is not part of the first path or comment" {
+  assert_eq(manifest("\u{FEFF}new.css\told.css\r\n"), [
+    ("new.css", Some("old.css")),
+  ])
+  assert_eq(manifest("\u{FEFF}# assets\nnew.css\n"), [("new.css", None)])
+}

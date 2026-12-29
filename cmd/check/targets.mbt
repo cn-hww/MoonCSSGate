@@ -5,6 +5,12 @@ suberror CliError {
 }
 
 ///|
+/// Windows editors may start a UTF-8 file with a byte order mark.
+fn without_mark(text : String) -> String {
+  text.strip_prefix("\u{FEFF}").map(s => s.to_owned()).unwrap_or(text)
+}
+
+///|
 fn parse_target(
   text : StringView,
   location : String,
@@ -20,6 +26,7 @@ fn parse_target_file(
   path : String,
   contents : String,
 ) -> Array[@gate.Target] raise CliError {
+  let contents = without_mark(contents)
   guard contents.length() <= 16384 else {
     raise CliError("Target file '\{path}' exceeds 16,384 UTF-16 code units")
   }

@@ -93,7 +93,7 @@ The reader also checks `inline-size`, `block-size`, the inline/block shorthands 
 
 ## How the scanner reads CSS
 
-Input is UTF-8 CSS with style rules and up to 32 nested groups. Layer names use unescaped ASCII identifiers and may contain dots. Ordering statements such as `@layer reset, components;` are validated as lists of names and contain no declarations to check.
+Input is UTF-8 CSS with style rules and up to 32 nested groups. One byte order mark at the start of the file is ignored. Layer names use unescaped ASCII identifiers and may contain dots. Ordering statements such as `@layer reset, components;` are validated as lists of names and contain no declarations to check.
 
 The gate scans every group independent of viewport or cascade. Findings inside groups include the full syntactic path in `selector`, for example `@layer components { @media (min-width: 48em) { .headline } }`. Matching uses that path, including case-sensitive layer names. A dotted name and the equivalent nested layer syntax are tracked as different paths. Try `examples/layers.css --baseline examples/headline.css safari:17.4` with the Node command to see a new finding for a declaration that moved into a group.
 
@@ -103,7 +103,7 @@ Container queries use the same structural checks. The full prelude, including an
 
 Custom properties may use unescaped non-ASCII names and values with colons, such as `--色: red` and `--clock: 12:30`. These count toward total declarations without resolving variables. A semicolon ends a custom value at top level. An extra top-level colon in a regular value still triggers a missing-semicolon diagnostic. Declaration values accept quoted URLs and raw URLs such as `url(icons/user@2x.png)`. Quote paths containing whitespace or parentheses.
 
-The scanner decodes simple escapes and one to six hex digits in property and at-rule names. For example, `.sm\:card { \67 rid-template-columns: subgrid }` identifies the grid property while preserving the selector spelling for baseline comparisons. Locations count source characters, including any space or newline consumed by a hex escape. Invalid scalar escapes and dangling backslashes in identifiers produce a diagnostic. Use quoted URLs for paths containing escapes.
+The scanner decodes simple escapes and one to six hex digits in property and at-rule names. For example, `.sm\:card { \67 rid-template-columns: subgrid }` identifies the grid property while preserving the selector spelling for baseline comparisons. Locations count source characters, including any space or newline consumed by a hex escape. An escape for zero, a surrogate or a number beyond Unicode reads as U+FFFD, as CSS specifies, so stylesheets with old Internet Explorer hacks such as `width: 7ch\0` can be checked. In a property name such an escape produces a diagnostic. So does a backslash before a line break or the end of the file, except inside quotes. Use quoted URLs for paths containing escapes.
 
 The scanner recognizes comments, strings and balanced functions/brackets. It rejects anonymous layers, `@scope`, unknown at-rules, brace-valued declarations and malformed structure. Full CSS grammar, browser support for the group rule itself, general condition evaluation, cascade simulation, runtime variables, mobile browsers and vendor-specific syntax are outside the analysis scope. Detailed modes infer a subset of feature queries and report local fallback evidence. Coverage counts give the number of checked declarations and the total scanned. A pass covers only the listed checks.
 

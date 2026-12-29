@@ -541,7 +541,8 @@ fn Scanner::rules(
 }
 
 ///|
-fn scanner(css : String, label : String) -> Scanner raise GateError {
+fn scanner(source : String, label : String) -> Scanner raise GateError {
+  let css = without_mark(source)
   guard css.length() <= 1_000_000 else {
     raise InvalidCss(
       label, 1, 1, "Stylesheet exceeds 1,000,000 UTF-16 code units",

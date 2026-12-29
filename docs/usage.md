@@ -15,7 +15,7 @@ Run `node _build/js/debug/build/cmd/check/check.js --files examples/styles.tsv -
 
 ## Multiple stylesheets
 
-To compare multiple files, run `node _build/js/debug/build/cmd/check/check.js --files examples/styles.tsv chrome:100`. Each UTF-8 manifest line contains a candidate path and optionally one tab followed by its baseline path. Paths are relative to the working directory or absolute. Use trusted manifests only. Empty lines and lines starting with `#` are ignored. Supply 1–128 unique candidate paths by exact spelling. Use `--summary` after the manifest for totals only.
+To compare multiple files, run `node _build/js/debug/build/cmd/check/check.js --files examples/styles.tsv chrome:100`. A byte order mark at the start of a manifest, target file or catalog is ignored. Each UTF-8 manifest line contains a candidate path and optionally one tab followed by its baseline path. Paths are relative to the working directory or absolute. Use trusted manifests only. Empty lines and lines starting with `#` are ignored. Supply 1–128 unique candidate paths by exact spelling. Use `--summary` after the manifest for totals only.
 
 Batch mode always applies detailed analysis. Each file consumes only its own baseline and keeps its own line numbers. Moving a risk to a new file can fail the build. Errors abort the entire comparison with exit 2. Library callers supply decoded contents to `Catalog::analyze_files` and receive ordered files and a combined summary.
 

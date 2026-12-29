@@ -53,3 +53,44 @@ test "invalid escapes fail at the backslash and leave later scans independent" {
   let r = @mooncssgate.check(".😀{\\61 spect-ratio:1}", [t])
   assert_eq(r.findings[0].column, 4)
 }
+
+///|
+test "zero and out-of-range escapes are replacement characters outside names" {
+  let t = @mooncssgate.Target::parse("chrome:80")
+  let css = "@media \\0screen{.\\0 a{width:7ch\\0;color:red\\0/;height:1dvh\\D800;top:1dvh}}\n@media (min-width:0\\0 ){b{top:1dvh\\110000 }}"
+  let r = @mooncssgate.check(css, [t])
+  assert_eq(r.declarations, 5)
+  assert_eq(r.findings.map(f => (f.selector, f.property, f.column)), [
+    ("@media \\0screen { .\\0 a }", "top", 65),
+  ])
+  assert_true(@mooncssgate.check(css, [t], baseline=css).passes())
+  assert_false(
+    @mooncssgate.check(
+      css,
+      [t],
+      baseline=css.replace_all(old=".\\0 a", new=".a"),
+    ).passes(),
+  )
+  let v = @mooncssgate.parse_value("7ch\\0")
+  assert_true(v.parts is [Dimension("7", "ch\u{FFFD}")])
+}
+
+///|
+test "a byte order mark never reaches rules, selectors or positions" {
+  let t = @mooncssgate.Target::parse("chrome:80")
+  let mark = "\u{FEFF}"
+  for
+    css in [
+      ".a{height:1dvh}", "@charset \"utf-8\";.a{height:1dvh}", "@import \"a.css\";.a{height:1dvh}",
+      "@media print{.a{height:1dvh}}", "",
+    ] {
+    let plain = @mooncssgate.check(css, [t])
+    assert_eq(@mooncssgate.check(mark + css, [t]), plain)
+    assert_true(@mooncssgate.check(mark + css, [t], baseline=css).passes())
+    assert_true(@mooncssgate.check(css, [t], baseline=mark + css).passes())
+  }
+  let full = ".a{color:red}" + " ".repeat(1_000_000 - 13)
+  assert_true(@mooncssgate.check(mark + full, [t]).passes())
+  let r = @mooncssgate.check(".a{height:1dvh}" + mark + ".b{height:1dvh}", [t])
+  assert_eq(r.findings[1].selector, mark + ".b")
+}

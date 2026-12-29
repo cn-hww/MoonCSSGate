@@ -14,6 +14,12 @@ fn hex_value(c : Char) -> Int32 {
 }
 
 ///|
+/// A leading byte order mark belongs to the encoding, not to the text.
+fn without_mark(source : String) -> String {
+  source.strip_prefix("\u{FEFF}").map(s => s.to_owned()).unwrap_or(source)
+}
+
+///|
 fn name_start(c : Char) -> Bool {
   ident_start(c) || c.to_int() >= 0x80 || c == '\\'
 }
@@ -30,8 +36,12 @@ fn Scanner::starts_name(self : Scanner) -> Bool {
 
 ///|
 /// Consume one escape and advance through its optional hex terminator.
-/// Reject invalid scalars instead of merging distinct witnesses into U+FFFD.
-fn Scanner::escape(self : Scanner) -> Char raise GateError {
+/// CSS maps zero, surrogates and out-of-range numbers to U+FFFD. `strict`
+/// rejects them in property names, which baseline keys store decoded.
+fn Scanner::escape(
+  self : Scanner,
+  strict~ : Bool = false,
+) -> Char raise GateError {
   let line = self.line
   let column = self.column
   ignore(self.take())
@@ -55,6 +65,7 @@ fn Scanner::escape(self : Scanner) -> Char raise GateError {
     ignore(self.take())
   }
   guard n != 0 && n.to_char() is Some(scalar) else {
+    guard strict else { return '\u{FFFD}' }
     raise InvalidCss(
       self.label,
       line,
@@ -70,11 +81,12 @@ fn Scanner::escape(self : Scanner) -> Char raise GateError {
 fn Scanner::name(
   self : Scanner,
   fold~ : Bool = false,
+  strict~ : Bool = false,
 ) -> String raise GateError {
   let out = StringBuilder()
   while self.at() is Some(c) {
     let ch = if c == '\\' {
-      self.escape()
+      self.escape(strict~)
     } else if name_char(c) {
       self.take()
     } else {
@@ -92,7 +104,7 @@ fn Scanner::property(self : Scanner) -> String raise GateError {
   guard self.starts_name() else {
     raise InvalidCss(self.label, line, column, "Expected a CSS property name")
   }
-  let name = self.name()
+  let name = self.name(strict=true)
   self.skip_space()
   guard name != "--" && self.at() == Some(':') else {
     raise InvalidCss(
