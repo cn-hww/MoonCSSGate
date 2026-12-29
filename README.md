@@ -50,6 +50,8 @@ node _build/js/debug/build/cmd/check/check.js examples/candidate.css --baseline 
 
 This exits 1 because the new `subgrid` declaration needs Safari 16. A finding that is also in the baseline is still reported, with `new_in_candidate: false`, but does not fail the build.
 
+The comparison covers findings, not fallbacks. If the last release had `color: #b14` before `color: oklch(...)` and the new one drops the hex line, the finding is not new and the build passes, although older browsers lose the color. Review removed fallbacks yourself.
+
 ## Use it in CI
 
 Keep the browser list in a file, and list several stylesheets in a manifest:

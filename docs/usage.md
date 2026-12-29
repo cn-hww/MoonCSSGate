@@ -61,6 +61,8 @@ Run `node _build/js/debug/build/cmd/check/check.js examples/guard.css --analyze 
 
 Run `node _build/js/debug/build/cmd/check/check.js examples/fallback.css --analyze chrome:100`. The report links the unsupported color to the earlier hex value on line 2. The exit code remains 1. A fallback is evidence for review and never clears a finding.
 
+Losing a fallback is not a new finding either. With a baseline, every mode still exits 0 when the only change is that an earlier `background-color: #2563eb` was removed or edited, or that a rule under `@supports not (...)` was deleted. To look for this, run `--analyze` without a baseline on both releases and compare their `fallbacks` lists. The lists cover only the values described [below](#review-changes-against-a-baseline). For example, they leave out `height: 100vh` before `height: 100dvh`.
+
 ## Review changes against a baseline
 
 For compact JSON use `node _build/js/debug/build/cmd/check/check.js examples/current.css --summary --baseline examples/previous.css chrome:100`. This returns one retained and one resolved risk. The equivalent library call is `analysis.summary()`. Groups follow first observation by target and feature. Active risk count is introduced plus retained. Uncertain and fallback counts can overlap those risks. Excluded and resolved counts never block the build.
