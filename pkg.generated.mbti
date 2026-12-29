@@ -96,7 +96,7 @@ pub(all) struct Finding {
   new_in_candidate : Bool
 }
 
-#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) struct Report {
   schema : String
   dataset : String
@@ -107,6 +107,7 @@ pub(all) struct Report {
   findings : Array[Finding]
 }
 pub fn Report::passes(Self) -> Bool
+pub impl @json.FromJson for Report
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct RiskCounts {
@@ -125,7 +126,7 @@ pub(all) struct RiskGroup {
   counts : RiskCounts
 }
 
-#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) struct RiskSummary {
   dataset : String
   targets : Array[Target]
@@ -135,6 +136,7 @@ pub(all) struct RiskSummary {
   total : RiskCounts
   groups : Array[RiskGroup]
 }
+pub impl @json.FromJson for RiskSummary
 
 pub(all) struct Stylesheet {
   path : String

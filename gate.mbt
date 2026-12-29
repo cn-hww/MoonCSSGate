@@ -20,7 +20,7 @@ pub(all) struct Finding {
 }
 
 ///|
-#derive(Eq, Debug, ToJson, FromJson)
+#derive(Eq, Debug, ToJson)
 pub(all) struct Report {
   schema : String
   dataset : String

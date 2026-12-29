@@ -18,7 +18,7 @@ pub(all) struct RiskGroup {
 }
 
 ///|
-#derive(Eq, Debug, ToJson, FromJson)
+#derive(Eq, Debug, ToJson)
 pub(all) struct RiskSummary {
   dataset : String
   targets : Array[Target]

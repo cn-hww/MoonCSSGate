@@ -19,7 +19,7 @@ Browser support for the at-rule itself is not checked. Chrome 100 lacks `@contai
 
 Findings in an animation or page box carry the full path, for example `@keyframes reveal { to }` or `@page :first { @top-right }`. Renaming an animation makes its findings new. Run `examples/shipped.css chrome:107` to see a finding inside a keyframe step.
 
-`imports` appears in the report and in the summary. An import never fails the build, so add each imported file to the manifest.
+`imports` appears in the report and in the summary. An import never fails the build, so add each imported file to the manifest. Version 0.1.0 refused stylesheets with imports and wrote no count. The library reads its saved reports and summaries with `imports` set to 0.
 
 ## Declaration thresholds
 
